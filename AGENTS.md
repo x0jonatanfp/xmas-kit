@@ -1,0 +1,43 @@
+# AGENTS.md
+
+`xmas-kit`: zero-dependency TypeScript library that decorates any website for Christmas: falling snow, snow caps on panels, string lights, a tree and a Santa hat on a logo, plus a floating button to switch everything off. The repo is private until the first stable release.
+
+## Commands
+
+| Command | What it does |
+| --- | --- |
+| `pnpm install` | Installs dev dependencies. The library itself has none. |
+| `pnpm build` | Bundles `dist/xmas-kit.js` (ESM), `dist/xmas-kit.global.js` (IIFE, global `XmasKit`) and the types. |
+| `pnpm typecheck` | `tsc --noEmit`. |
+| `pnpm lint` | ESLint over `src` and `tests`. |
+| `pnpm test` | Vitest (jsdom) with coverage. |
+| `pnpm demo` | Serves `demo/` and `dist/` on `127.0.0.1:8787` (`PORT` overrides it). Build first. |
+
+Before calling a change done: `pnpm typecheck && pnpm lint && pnpm test && pnpm build`.
+
+## Architecture
+
+- `src/index.ts`: public entry, exports `init` and the public types only.
+- `src/kit.ts`: builds the kit from the options, owns enable/disable/toggle/destroy and the change events.
+- `src/state.ts`: persisted on/off state (`localStorage`, tolerant of it being unavailable) and the `data-xmas` attribute on `<html>`.
+- `src/season.ts`: date window (`MM-DD` to `MM-DD`, may cross the new year).
+- `src/motion.ts`: `prefers-reduced-motion`.
+- `src/styles.ts`: the single injected `<style data-xmas-kit>`.
+- `src/modules/<name>.ts`: one decoration each. Every module exposes `mount()` and `unmount()` and must leave the DOM exactly as it found it after `unmount()`.
+- `src/svg/`: hand-drawn SVG strings (tree, hat, bulbs). Nothing is copied from other projects.
+
+## Conventions
+
+- Zero runtime dependencies. No framework. Browser APIs only.
+- Code in English, UI strings configurable through options with English defaults.
+- No comments in the code. Say it with names, structure and tests.
+- Everything decorative is `aria-hidden` and `pointer-events: none`, except the toggle button, which is a real `<button>` with `aria-pressed`.
+- Animate only `transform` and `opacity`. One `requestAnimationFrame` loop at most, paused when the tab is hidden and when the kit is disabled.
+- `prefers-reduced-motion: reduce` turns off all motion. Static decorations (caps, hat, tree, lights without twinkle) still show.
+- Every new behaviour ships with its test in the same change. Pure logic (physics, season, profiles) is tested without the DOM.
+- Files stay under 1000 lines.
+- Nothing private in the repo: no local paths, hostnames, ports of the machine or accounts.
+
+## Status
+
+Work is sliced: 1 core, snow and toggle; 2 snow caps; 3 lights, tree and hat; 4 integration in the x0void site; 5 public docs.
