@@ -40,4 +40,10 @@ Before calling a change done: `pnpm typecheck && pnpm lint && pnpm test && pnpm 
 
 ## Status
 
-Work is sliced: 1 core, snow and toggle; 2 snow caps; 3 lights, tree and hat; 4 integration in the x0void site; 5 public docs.
+All five modules are built and covered by tests: snow, caps, lights, tree, hat and the toggle. The repo is private until the person decides to publish it; publishing means the checklist for new tools (gitleaks and term audit, bilingual README, public repo, ficha in the site's Laboratorio) plus setting up `commit-and-tag-version` for releases.
+
+## Gotchas
+
+- Elements marked for the hat, the tree or the caps may clip their content: a clipping element gets a sibling layer (`src/sibling-layer.ts`) positioned from its rectangle instead of a child layer, and it is not recomputed on scroll.
+- A site that swaps the whole `<body>` on navigation must `destroy()` and `init()` the kit after each swap, because the canvas and the toggle live in `<body>`.
+- The drawings are hand-made for this library; do not copy code or assets from other projects.
