@@ -20,11 +20,11 @@ export interface LightsLayout {
   bulbs: LightsBulb[];
 }
 
-export const MIN_BULB_SPACING = 24;
+export const MIN_BULB_SPACING = 14;
 export const LIGHTS_BULB_ROOM = 14;
 export const LIGHTS_NARROW_WIDTH = 480;
-export const LIGHTS_WIDE_SCALE = 1.15;
-export const LIGHTS_NARROW_SCALE = 0.95;
+export const LIGHTS_WIDE_SCALE = 0.85;
+export const LIGHTS_NARROW_SCALE = 0.7;
 export const MAX_BULB_TILT = 7;
 export const WIRE_INSET = 1.5;
 

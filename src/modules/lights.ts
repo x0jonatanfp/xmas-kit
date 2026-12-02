@@ -32,7 +32,7 @@ export interface LightsDecoration {
 
 export const DEFAULT_LIGHTS_COLORS = ["#ff6b5e", "#ffc65a", "#6fd48a", "#8fd0ff"] as const;
 export const DEFAULT_LIGHTS_WIRE_COLOR = "#5b6f88";
-export const DEFAULT_LIGHTS_SPACING = 36;
+export const DEFAULT_LIGHTS_SPACING = 22;
 export const DEFAULT_LIGHTS_Z_INDEX = LAYER_ORDER.lights;
 export const LIGHTS_LAYER_CLASS = "xmas-lights-layer";
 export const LIGHTS_STILL_CLASS = "xmas-lights--still";

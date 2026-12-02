@@ -2,6 +2,7 @@ import { twinkleSeconds } from "../src/lights-art";
 import { lightsLayout } from "../src/lights-layout";
 import {
   DEFAULT_LIGHTS_COLORS,
+  DEFAULT_LIGHTS_SPACING,
   DEFAULT_LIGHTS_WIRE_COLOR,
   DEFAULT_LIGHTS_Z_INDEX,
   LIGHTS_BULB_CLASS,
@@ -23,7 +24,7 @@ import {
   type ResizeDriver,
 } from "./support/browser";
 
-const DEFAULT_SPACING = 36;
+const DEFAULT_SPACING = DEFAULT_LIGHTS_SPACING;
 
 const layerOf = () => document.querySelector(`.${LIGHTS_LAYER_CLASS}`) as HTMLElement | null;
 
@@ -100,7 +101,7 @@ describe("lights decoration", () => {
     const first = layout.bulbs[0];
     const bulb = bulbsOf()[0];
     expect(bulb?.getAttribute("transform")).toBe(
-      `translate(18 ${first?.y}) rotate(${first?.tilt}) scale(${Math.round(layout.scale * (0.95 + (first?.tempo ?? 0) * 0.1) * 100) / 100})`,
+      `translate(${first?.x} ${first?.y}) rotate(${first?.tilt}) scale(${Math.round(layout.scale * (0.95 + (first?.tempo ?? 0) * 0.1) * 100) / 100})`,
     );
     expect(bulb?.children).toHaveLength(4);
     expect(bulb?.children[2]?.getAttribute("fill")).toMatch(/^url\(#xmas-lights-\d+-glass-0\)$/);
