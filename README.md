@@ -4,7 +4,7 @@ Zero-dependency Christmas decorations for any website: falling snow, snow restin
 
 Spanish version: [README.es.md](README.es.md).
 
-Status: working and tested, not published to npm yet. The only runtime is the browser: no framework, no dependencies, 33 KB minified (12.5 KB gzipped).
+Status: published on npm and MIT licensed. The only runtime is the browser: no framework, no dependencies, 33 KB minified (12.5 KB gzipped).
 
 ## What it does
 
@@ -19,12 +19,24 @@ Status: working and tested, not published to npm yet. The only runtime is the br
 
 Everything is drawn with SVG and canvas that ships inside the library. Nothing is downloaded and no image is needed.
 
+## Install
+
+```bash
+pnpm add xmas-kit
+```
+
+`npm install xmas-kit` and `yarn add xmas-kit` work too. Without a build step, load the script build from a CDN:
+
+```html
+<script src="https://cdn.jsdelivr.net/npm/xmas-kit@1/dist/xmas-kit.global.js"></script>
+```
+
 ## Quick start
 
 With a script tag:
 
 ```html
-<script src="xmas-kit.global.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/xmas-kit@1/dist/xmas-kit.global.js"></script>
 <script>
   XmasKit.init({ snow: true, toggle: true });
 </script>

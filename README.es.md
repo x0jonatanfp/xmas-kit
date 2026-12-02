@@ -4,7 +4,7 @@ Decoración navideña sin dependencias para cualquier web: nieve que cae, nieve 
 
 Versión en inglés: [README.md](README.md).
 
-Estado: funciona y está probada, todavía sin publicar en npm. El único entorno es el navegador: sin framework, sin dependencias, 33 KB minificada (12,5 KB comprimida).
+Estado: publicada en npm y con licencia MIT. El único entorno es el navegador: sin framework, sin dependencias, 33 KB minificada (12,5 KB comprimida).
 
 ## Qué hace
 
@@ -19,12 +19,24 @@ Estado: funciona y está probada, todavía sin publicar en npm. El único entorn
 
 Todo se dibuja con SVG y canvas incluidos en la librería. No se descarga nada y no hace falta ninguna imagen.
 
+## Instalación
+
+```bash
+pnpm add xmas-kit
+```
+
+También valen `npm install xmas-kit` y `yarn add xmas-kit`. Sin paso de compilación, carga la versión de etiqueta de script desde un CDN:
+
+```html
+<script src="https://cdn.jsdelivr.net/npm/xmas-kit@1/dist/xmas-kit.global.js"></script>
+```
+
 ## Inicio rápido
 
 Con una etiqueta de script:
 
 ```html
-<script src="xmas-kit.global.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/xmas-kit@1/dist/xmas-kit.global.js"></script>
 <script>
   XmasKit.init({ snow: true, toggle: true });
 </script>
