@@ -76,10 +76,10 @@ describe("hat decoration", () => {
     expect(layer?.style.position).toBe("absolute");
     expect(layer?.style.width).toBe("36px");
     expect(layer?.style.height).toBe("32px");
-    expect(layer?.style.left).toBe("88px");
+    expect(layer?.style.left).toBe("92px");
     expect(layer?.style.top).toBe("-22px");
     expect(layer?.style.transform).toBe(`rotate(${DEFAULT_HAT_ROTATE}deg)`);
-    expect(layer?.style.transformOrigin).toBe("56.25% 89.29%");
+    expect(layer?.style.transformOrigin).toBe("43.75% 89.29%");
     expect(layer?.style.zIndex).toBe(String(DEFAULT_HAT_Z_INDEX));
     expect(layer?.classList.contains(HAT_SMALL_CLASS)).toBe(false);
     expect(brand.style.position).toBe("relative");
@@ -93,7 +93,7 @@ describe("hat decoration", () => {
 
     const svg = layerOf()?.querySelector("svg");
     expect(svg?.getAttribute("viewBox")).toBe("0 0 64 56");
-    expect(svg?.querySelector("g")?.getAttribute("transform")).toBe("matrix(-1 0 0 1 64 0)");
+    expect(svg?.querySelector("g")?.getAttribute("transform")).toBeNull();
     expect(svg?.querySelectorAll("path")).toHaveLength(5);
     expect(svg?.querySelectorAll(`.${HAT_FOLD_CLASS}`)).toHaveLength(1);
     expect(svg?.querySelectorAll("circle")).toHaveLength(3);
@@ -132,7 +132,7 @@ describe("hat decoration", () => {
     expect(layer?.parentElement).toBe(link);
     expect(logo.nextElementSibling).toBe(layer);
     expect(layer?.style.position).toBe("absolute");
-    expect(layer?.style.left).toBe("72px");
+    expect(layer?.style.left).toBe("76px");
     expect(layer?.style.top).toBe("-10px");
     expect(layer?.style.width).toBe("36px");
     expect(logo.style.position).toBe("");
@@ -159,7 +159,7 @@ describe("hat decoration", () => {
     expect(layer?.parentElement).toBe(brand);
     expect(layer?.style.width).toBe("80px");
     expect(layer?.style.height).toBe("70px");
-    expect(layer?.style.left).toBe("149px");
+    expect(layer?.style.left).toBe("159px");
     expect(layer?.style.top).toBe("-60px");
     expect(layer?.style.transform).toBe("rotate(8deg)");
     expect(layer?.style.zIndex).toBe("11");
@@ -176,11 +176,11 @@ describe("hat decoration", () => {
     mountHat({ corner: "top-left" });
 
     const layer = layerOf();
-    expect(layer?.style.left).toBe("-4px");
+    expect(layer?.style.left).toBe("-8px");
     expect(layer?.style.top).toBe("-22px");
     expect(layer?.style.transform).toBe(`rotate(${-DEFAULT_HAT_ROTATE}deg)`);
-    expect(layer?.style.transformOrigin).toBe("43.75% 89.29%");
-    expect(layer?.querySelector("g")?.getAttribute("transform")).toBeNull();
+    expect(layer?.style.transformOrigin).toBe("56.25% 89.29%");
+    expect(layer?.querySelector("g")?.getAttribute("transform")).toBe("matrix(-1 0 0 1 64 0)");
   });
 
   it("takes the tilt as given on either corner", () => {

@@ -91,7 +91,7 @@ function brim(d: string, color: string, width: number, opacity?: number): SVGPat
 function buildHat(corner: HatCorner, body: string, trim: string): SVGSVGElement {
   const svg = svgNode("svg", { viewBox: HAT_VIEWBOX, "aria-hidden": "true", focusable: "false" });
   const group = svgNode("g", {});
-  if (corner === "top-right") {
+  if (corner === "top-left") {
     group.setAttribute("transform", MIRROR);
   }
   const fold = svgNode("path", {
@@ -141,12 +141,12 @@ export function createHatDecoration(options: HatOptions = {}): HatDecoration {
   const corner = options.corner ?? DEFAULT_HAT_CORNER;
   const offsetX = options.offsetX ?? 0;
   const offsetY = options.offsetY ?? 0;
-  const mirrored = corner === "top-right";
-  const rotate = options.rotate ?? (mirrored ? DEFAULT_HAT_ROTATE : -DEFAULT_HAT_ROTATE);
+  const onRight = corner === "top-right";
+  const rotate = options.rotate ?? (onRight ? DEFAULT_HAT_ROTATE : -DEFAULT_HAT_ROTATE);
   const body = options.colors?.body ?? DEFAULT_HAT_BODY_COLOR;
   const trim = options.colors?.trim ?? DEFAULT_HAT_TRIM_COLOR;
   const zIndex = options.zIndex ?? DEFAULT_HAT_Z_INDEX;
-  const anchorX = mirrored ? HAT_VIEWBOX_WIDTH - HAT_ANCHOR.x : HAT_ANCHOR.x;
+  const anchorX = onRight ? HAT_ANCHOR.x : HAT_VIEWBOX_WIDTH - HAT_ANCHOR.x;
   const origin = `${percent(anchorX, HAT_VIEWBOX_WIDTH)} ${percent(HAT_ANCHOR.y, HAT_VIEWBOX_HEIGHT)}`;
 
   const place = (entry: AnchoredLayer) => {
@@ -154,7 +154,7 @@ export function createHatDecoration(options: HatOptions = {}): HatDecoration {
     const { width: elementWidth, side } = measure(element);
     const width = hatWidth(side, scale);
     const height = Math.round(width * HAT_ASPECT);
-    const cornerX = mirrored ? elementWidth - side * HAT_CORNER_X : side * HAT_CORNER_X;
+    const cornerX = onRight ? elementWidth - side * HAT_CORNER_X : side * HAT_CORNER_X;
     const x = Math.round(cornerX - (width * anchorX) / HAT_VIEWBOX_WIDTH + offsetX);
     const y = Math.round(side * HAT_CORNER_Y - (height * HAT_ANCHOR.y) / HAT_VIEWBOX_HEIGHT + offsetY);
     layer.style.height = `${height}px`;
