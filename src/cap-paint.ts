@@ -33,6 +33,10 @@ export function mixToward(from: string, to: string, ratio: number): string {
   );
 }
 
+export function tint(color: string, toward: string, ratio: number): string {
+  return parseHex(color) ? mixToward(color, toward, ratio) : color;
+}
+
 function parseHex(value: string): Rgb | null {
   const match = HEX_PATTERN.exec(value.trim());
   const digits = match?.[1];

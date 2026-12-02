@@ -47,8 +47,8 @@ export interface HatDecoration {
 
 export const DEFAULT_HAT_SELECTOR = "[data-xmas-hat]";
 export const DEFAULT_HAT_SCALE = 0.9;
-export const DEFAULT_HAT_CORNER: HatCorner = "top-left";
-export const DEFAULT_HAT_ROTATE = -16;
+export const DEFAULT_HAT_CORNER: HatCorner = "top-right";
+export const DEFAULT_HAT_ROTATE = 16;
 export const DEFAULT_HAT_Z_INDEX = LAYER_ORDER.hat;
 export const HAT_LAYER_CLASS = "xmas-hat-layer";
 export const HAT_SMALL_CLASS = "xmas-hat--small";
@@ -142,7 +142,7 @@ export function createHatDecoration(options: HatOptions = {}): HatDecoration {
   const offsetX = options.offsetX ?? 0;
   const offsetY = options.offsetY ?? 0;
   const mirrored = corner === "top-right";
-  const rotate = (options.rotate ?? DEFAULT_HAT_ROTATE) * (mirrored ? -1 : 1);
+  const rotate = options.rotate ?? (mirrored ? DEFAULT_HAT_ROTATE : -DEFAULT_HAT_ROTATE);
   const body = options.colors?.body ?? DEFAULT_HAT_BODY_COLOR;
   const trim = options.colors?.trim ?? DEFAULT_HAT_TRIM_COLOR;
   const zIndex = options.zIndex ?? DEFAULT_HAT_Z_INDEX;

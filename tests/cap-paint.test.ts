@@ -1,4 +1,4 @@
-import { capGradient, mixToward } from "../src/cap-paint";
+import { capGradient, mixToward, tint } from "../src/cap-paint";
 
 const ICE_BLUE = "#d6e4f5";
 
@@ -33,5 +33,17 @@ describe("mixToward", () => {
   it("returns the target colour when a value cannot be read", () => {
     expect(mixToward("rgb(1, 2, 3)", "#0000ff", 0.5)).toBe("#0000ff");
     expect(mixToward("#ff0000", "transparent", 0.5)).toBe("transparent");
+  });
+});
+
+describe("tint", () => {
+  it("mixes a hex colour toward another", () => {
+    expect(tint("#000000", "#ffffff", 0.5)).toBe("#808080");
+    expect(tint("#f00", "#ffffff", 1)).toBe("#ffffff");
+  });
+
+  it("keeps a colour it cannot read as it is", () => {
+    expect(tint("red", "#ffffff", 0.5)).toBe("red");
+    expect(tint("rgb(1 2 3)", "#000000", 0.3)).toBe("rgb(1 2 3)");
   });
 });

@@ -5,18 +5,16 @@ import {
   type StyledElement,
 } from "../element-layer";
 import { LAYER_ORDER } from "../layers";
-import { lightsLayout, type LightsBulb } from "../lights-layout";
+import { lightsLayout } from "../lights-layout";
 import { createSiblingLayer, type SiblingLayer } from "../sibling-layer";
 import {
-  BULB_CAP_COLOR,
-  BULB_CAP_PATH,
-  BULB_CORE,
-  BULB_GLASS_PATH,
-  BULB_HALOS,
-  BULB_SHINE_COLOR,
-  BULB_SHINE_PATH,
-  type BulbHalo,
-} from "../svg/bulb";
+  createPaint,
+  createWire,
+  drawBulb,
+  drawWire,
+  type LightsPaint,
+  type WireNodes,
+} from "../lights-art";
 
 export interface LightsOptions {
   target?: string;
@@ -38,42 +36,18 @@ export const DEFAULT_LIGHTS_SPACING = 36;
 export const DEFAULT_LIGHTS_Z_INDEX = LAYER_ORDER.lights;
 export const LIGHTS_LAYER_CLASS = "xmas-lights-layer";
 export const LIGHTS_STILL_CLASS = "xmas-lights--still";
-export const LIGHTS_BULB_CLASS = "xmas-lights-bulb";
-export const LIGHTS_HALO_CLASS = "xmas-lights-halo";
+export {
+  LIGHTS_BULB_CLASS,
+  LIGHTS_FLICKER_CLASS,
+  LIGHTS_HALO_CLASS,
+  LIGHTS_WIRE_CLASS,
+} from "../lights-art";
 
 const SVG_NAMESPACE = "http://www.w3.org/2000/svg";
-const WIRE_WIDTH = 1.4;
-const TWINKLE_STEP_SECONDS = 0.8;
 const FULL_WIDTH = "100%";
 const BELOW_TARGET = "100%";
-const HALF_OPACITY = "0.5";
 
-function shape(d: string, fill: string, opacity?: string): SVGPathElement {
-  const path = document.createElementNS(SVG_NAMESPACE, "path");
-  path.setAttribute("d", d);
-  path.setAttribute("fill", fill);
-  if (opacity) {
-    path.setAttribute("opacity", opacity);
-  }
-  return path;
-}
-
-function glow(spot: BulbHalo, fill: string): SVGCircleElement {
-  const circle = document.createElementNS(SVG_NAMESPACE, "circle");
-  circle.setAttribute("cx", "0");
-  circle.setAttribute("cy", String(spot.cy));
-  circle.setAttribute("r", String(spot.r));
-  circle.setAttribute("fill", fill);
-  circle.setAttribute("opacity", String(spot.opacity));
-  return circle;
-}
-
-function halo(): SVGGElement {
-  const group = document.createElementNS(SVG_NAMESPACE, "g");
-  group.setAttribute("class", LIGHTS_HALO_CLASS);
-  group.append(...BULB_HALOS.map((spot) => glow(spot, "currentColor")));
-  return group;
-}
+let garlandSequence = 0;
 
 export function createLightsDecoration(options: LightsOptions = {}): LightsDecoration {
   const targetSelector = options.target?.trim() ?? "";
@@ -86,7 +60,8 @@ export function createLightsDecoration(options: LightsOptions = {}): LightsDecor
 
   let layer: HTMLDivElement | null = null;
   let root: SVGSVGElement | null = null;
-  let wire: SVGPathElement | null = null;
+  let wire: WireNodes | null = null;
+  let paint: LightsPaint | null = null;
   let group: SVGGElement | null = null;
   let target: StyledElement | null = null;
   let sibling: SiblingLayer | null = null;
@@ -117,34 +92,21 @@ export function createLightsDecoration(options: LightsOptions = {}): LightsDecor
     }
   };
 
-  const drawBulb = (bulb: LightsBulb, index: number): SVGGElement => {
-    const node = document.createElementNS(SVG_NAMESPACE, "g");
-    node.setAttribute("class", LIGHTS_BULB_CLASS);
-    node.setAttribute("transform", `translate(${bulb.x} ${bulb.y})`);
-    node.style.color = palette[index % palette.length] ?? fallbackColor;
-    if (twinkle) {
-      node.style.animationDelay = `${bulb.phase * TWINKLE_STEP_SECONDS}s`;
-    }
-    node.append(
-      halo(),
-      shape(BULB_CAP_PATH, BULB_CAP_COLOR),
-      shape(BULB_GLASS_PATH, "currentColor"),
-      glow(BULB_CORE, BULB_SHINE_COLOR),
-      shape(BULB_SHINE_PATH, BULB_SHINE_COLOR, HALF_OPACITY),
-    );
-    return node;
-  };
-
   const draw = () => {
-    if (!layer || !root || !wire || !group) {
+    if (!layer || !root || !wire || !group || !paint) {
       return;
     }
     const width = span();
     const layout = lightsLayout(width, spacing);
     layer.style.height = `${layout.height}px`;
     root.setAttribute("viewBox", `0 0 ${Math.max(width, 1)} ${Math.max(layout.height, 1)}`);
-    wire.setAttribute("d", layout.wire);
-    group.replaceChildren(...layout.bulbs.map((bulb, index) => drawBulb(bulb, index)));
+    drawWire(wire, layout.wire, layout.hooks);
+    const strand = paint;
+    group.replaceChildren(
+      ...layout.bulbs.map((bulb, index) =>
+        drawBulb(bulb, index, layout.scale, palette[index % palette.length] ?? fallbackColor, strand, twinkle),
+      ),
+    );
     if (sibling && target) {
       sibling.place({ y: Math.round(target.getBoundingClientRect().height) });
     }
@@ -167,15 +129,14 @@ export function createLightsDecoration(options: LightsOptions = {}): LightsDecor
     const svg = document.createElementNS(SVG_NAMESPACE, "svg");
     svg.setAttribute("aria-hidden", "true");
     svg.setAttribute("focusable", "false");
-    const path = document.createElementNS(SVG_NAMESPACE, "path");
-    path.setAttribute("fill", "none");
-    path.setAttribute("stroke", wireColor);
-    path.setAttribute("stroke-width", String(WIRE_WIDTH));
-    path.setAttribute("stroke-linecap", "round");
+    garlandSequence += 1;
+    const strands = createWire(wireColor);
+    const colors = createPaint(`xmas-lights-${garlandSequence}`, palette);
     const bulbs = document.createElementNS(SVG_NAMESPACE, "g");
-    svg.append(path, bulbs);
+    svg.append(colors.defs, strands.shadow, strands.wire, strands.twist, strands.hooks, bulbs);
     root = svg;
-    wire = path;
+    wire = strands;
+    paint = colors;
     group = bulbs;
     return svg;
   };
@@ -248,6 +209,7 @@ export function createLightsDecoration(options: LightsOptions = {}): LightsDecor
       layer = null;
       root = null;
       wire = null;
+      paint = null;
       group = null;
       target = null;
     },

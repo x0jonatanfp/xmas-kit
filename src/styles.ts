@@ -46,12 +46,14 @@ const STYLES = `
   filter:drop-shadow(0 2px 4px rgb(2 6 23 / 35%));
 }
 @media (prefers-reduced-motion:no-preference){
-  .xmas-lights-layer:not(.xmas-lights--still) .xmas-lights-bulb{animation:xmas-lights-twinkle 2.4s ease-in-out infinite}
-  .xmas-lights-layer:not(.xmas-lights--still) .xmas-lights-halo{animation:xmas-lights-glow 2.4s ease-in-out infinite;animation-delay:inherit}
+  .xmas-lights-layer:not(.xmas-lights--still) .xmas-lights-bulb{animation:xmas-lights-twinkle 3.2s ease-in-out infinite}
+  .xmas-lights-layer:not(.xmas-lights--still) .xmas-lights-halo{animation:xmas-lights-glow 3.2s ease-in-out infinite;animation-duration:inherit;animation-delay:inherit}
+  .xmas-lights-layer:not(.xmas-lights--still) .xmas-lights-bulb--flicker .xmas-lights-halo{animation-name:xmas-lights-flicker}
   .xmas-tree-light{animation:xmas-tree-twinkle 2.8s ease-in-out infinite}
 }
-@keyframes xmas-lights-twinkle{0%,100%{opacity:1}40%{opacity:0.75}70%{opacity:0.95}}
-@keyframes xmas-lights-glow{0%,100%{opacity:1}40%{opacity:0.25}70%{opacity:0.85}}
+@keyframes xmas-lights-twinkle{0%,100%{opacity:1}45%{opacity:0.8}60%{opacity:0.78}80%{opacity:0.97}}
+@keyframes xmas-lights-glow{0%,100%{opacity:1}40%{opacity:0.32}58%{opacity:0.25}78%{opacity:0.9}}
+@keyframes xmas-lights-flicker{0%,100%{opacity:1}4%{opacity:0.3}7%{opacity:0.95}10%{opacity:0.4}13%{opacity:1}62%{opacity:0.85}}
 @keyframes xmas-tree-twinkle{0%,100%{opacity:1}45%{opacity:0.55}72%{opacity:0.9}}
 .xmas-toggle{
   position:fixed;
