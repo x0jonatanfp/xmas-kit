@@ -222,6 +222,42 @@ describe("init", () => {
     withoutToggle.destroy();
   });
 
+  it("mounts and drops the caps with the kit", () => {
+    document.body.innerHTML = '<article data-xmas-cap><p>Body</p></article>';
+    const panel = document.querySelector("[data-xmas-cap]") as HTMLElement;
+    const capLayer = () => panel.querySelector(".xmas-cap-layer");
+    const kit = init({ season: false, snow: false });
+
+    expect(capLayer()).not.toBeNull();
+    expect(panel.style.position).toBe("relative");
+
+    kit.disable();
+    expect(capLayer()).toBeNull();
+    expect(panel.getAttribute("style")).toBeNull();
+
+    kit.enable();
+    expect(capLayer()).not.toBeNull();
+
+    kit.destroy();
+    expect(capLayer()).toBeNull();
+    expect(panel.getAttribute("style")).toBeNull();
+  });
+
+  it("keeps the caps off when they are turned off and when motion is reduced", () => {
+    document.body.innerHTML = '<article data-xmas-cap></article>';
+    const capLayer = () => document.querySelector(".xmas-cap-layer");
+
+    const withoutCaps = init({ season: false, caps: false });
+    expect(capLayer()).toBeNull();
+    withoutCaps.destroy();
+
+    motion.setReduced(true);
+    const reduced = init({ season: false });
+    expect(snowCanvas()).toBeNull();
+    expect(capLayer()).not.toBeNull();
+    reduced.destroy();
+  });
+
   it("passes the toggle options through", () => {
     const kit = init({ season: false, toggle: { position: "bottom-right", label: "Decoración" } });
 

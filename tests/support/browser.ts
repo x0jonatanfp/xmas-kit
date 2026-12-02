@@ -74,6 +74,46 @@ export function stubFrames(): FrameDriver {
   };
 }
 
+export interface ResizeDriver {
+  trigger(target: Element): void;
+  observed(): Element[];
+  disconnect: ReturnType<typeof vi.fn>;
+}
+
+export function stubResizeObserver(): ResizeDriver {
+  const targets = new Set<Element>();
+  const callbacks = new Set<ResizeObserverCallback>();
+  const disconnect = vi.fn(() => targets.clear());
+
+  class FakeResizeObserver {
+    constructor(callback: ResizeObserverCallback) {
+      callbacks.add(callback);
+    }
+    observe(target: Element) {
+      targets.add(target);
+    }
+    unobserve(target: Element) {
+      targets.delete(target);
+    }
+    disconnect() {
+      disconnect();
+    }
+  }
+
+  vi.stubGlobal("ResizeObserver", FakeResizeObserver);
+
+  return {
+    trigger(target) {
+      const entry = { target } as ResizeObserverEntry;
+      for (const callback of [...callbacks]) {
+        callback([entry], {} as ResizeObserver);
+      }
+    },
+    observed: () => [...targets],
+    disconnect,
+  };
+}
+
 export interface MotionControl {
   setReduced(value: boolean): void;
 }

@@ -119,11 +119,22 @@
         border-radius: 22px 22px 0 0;
         min-height: 200px;
       }
+      .panel--clipped {
+        grid-column: span 6;
+        border-radius: 18px;
+        overflow: hidden;
+      }
+      .panel--pill {
+        grid-column: span 6;
+        border-radius: 48px;
+      }
       @media (max-width: 760px) {
         .panel--wide,
         .panel--tall,
         .panel--square,
-        .panel--round {
+        .panel--round,
+        .panel--clipped,
+        .panel--pill {
           grid-column: span 12;
         }
         nav ul {
@@ -153,28 +164,36 @@
         </p>
       </div>
       <section class="panels" aria-label="Panels">
-        <article class="panel panel--wide" id="snow">
+        <article class="panel panel--wide" id="snow" data-xmas-cap>
           <h2>Wide panel</h2>
           <p>Ten pixel radius, the shape most card layouts already have.</p>
         </article>
-        <article class="panel panel--tall" id="caps">
+        <article class="panel panel--tall" id="caps" data-xmas-cap>
           <h2>Tall panel</h2>
           <p>Twenty-eight pixel radius, tall enough to catch a snow cap.</p>
         </article>
-        <article class="panel panel--square">
+        <article class="panel panel--square" data-xmas-cap>
           <h2>Square panel</h2>
           <p>Two pixel radius for a flatter surface.</p>
         </article>
-        <article class="panel panel--round" id="lights">
+        <article class="panel panel--round" id="lights" data-xmas-cap>
           <h2>Rounded panel</h2>
           <p>Twenty-two pixel radius on the top corners only.</p>
+        </article>
+        <article class="panel panel--clipped" data-xmas-cap>
+          <h2>Clipped panel</h2>
+          <p>Hidden overflow keeps the whole cap inside the border.</p>
+        </article>
+        <article class="panel panel--pill" data-xmas-cap>
+          <h2>Very round panel</h2>
+          <p>Forty-eight pixel corners push the cap away from the edge.</p>
         </article>
       </section>
     </main>
     <script src="/dist/xmas-kit.global.js"></script>
     <script>
       if (window.XmasKit) {
-        window.XmasKit.init({ snow: true, toggle: true, season: false });
+        window.XmasKit.init({ snow: true, caps: true, toggle: true, season: false });
       }
     </script>
   </body>

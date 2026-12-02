@@ -2,6 +2,16 @@ export const STYLE_MARKER = "data-xmas-kit";
 
 const STYLES = `
 .xmas-snow{position:fixed;inset:0;display:block;width:100%;height:100%;pointer-events:none}
+.xmas-cap-layer{
+  position:absolute;
+  left:0;
+  right:0;
+  pointer-events:none;
+  transform-origin:50% 100%;
+  animation:xmas-cap-grow 600ms cubic-bezier(0.22,0.9,0.3,1) both;
+}
+.xmas-cap-layer svg{display:block;width:100%;height:100%;overflow:visible}
+@keyframes xmas-cap-grow{from{opacity:0;transform:scaleY(0)}to{opacity:1;transform:scaleY(1)}}
 .xmas-toggle{
   position:fixed;
   display:grid;
@@ -27,7 +37,7 @@ const STYLES = `
 .xmas-toggle[aria-pressed="false"]{opacity:0.6}
 .xmas-toggle:focus-visible{outline:2px solid #f8fafc;outline-offset:3px}
 .xmas-toggle svg{display:block}
-@media (prefers-reduced-motion:reduce){.xmas-toggle{transition:none}}
+@media (prefers-reduced-motion:reduce){.xmas-toggle{transition:none}.xmas-cap-layer{animation:none}}
 @media (forced-colors:active){.xmas-toggle{background:Canvas;color:CanvasText;border-color:CanvasText}}
 `;
 
