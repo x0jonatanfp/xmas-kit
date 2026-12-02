@@ -1,6 +1,6 @@
 {
   "name": "xmas-kit",
-  "version": "0.0.0",
+  "version": "1.0.0",
   "description": "Zero-dependency Christmas decorations for any website: snow, snow caps on panels, lights, tree and a Santa hat.",
   "license": "MIT",
   "type": "module",
@@ -14,7 +14,9 @@
       "default": "./dist/xmas-kit.js"
     }
   },
-  "files": ["dist"],
+  "files": [
+    "dist"
+  ],
   "sideEffects": false,
   "scripts": {
     "build": "tsup",
