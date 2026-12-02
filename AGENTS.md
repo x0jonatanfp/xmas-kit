@@ -15,6 +15,8 @@
 
 Before calling a change done: `pnpm typecheck && pnpm lint && pnpm test && pnpm build`.
 
+Releases: `make release` (needs a clean tree) runs those checks, computes the version from the commit types with `commit-and-tag-version` (`!` major, `feat` minor, `fix` patch, anything else nothing; one step lower while on 0.x), writes `CHANGELOG.md`, commits `chore(release)`, tags `v<version>` and pushes with the tags. Nobody edits the version or the changelog by hand.
+
 ## Architecture
 
 - `src/index.ts`: public entry, exports `init` and the public types only.
