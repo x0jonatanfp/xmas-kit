@@ -17,6 +17,8 @@ Before calling a change done: `pnpm typecheck && pnpm lint && pnpm test && pnpm 
 
 Releases: `make release` (needs a clean tree) runs those checks, computes the version from the commit types with `commit-and-tag-version` (`!` major, `feat` minor, `fix` patch, anything else nothing; one step lower while on 0.x), writes `CHANGELOG.md`, commits `chore(release)`, tags `v<version>` and pushes with the tags. Nobody edits the version or the changelog by hand.
 
+npm: `make publish` (clean tree) runs the checks, a `pnpm publish --dry-run` and then `pnpm publish`; it needs `npm login` first and asks for the two-factor code. Publish right after `make release`, so the npm version is the tagged one. A published version cannot be overwritten. The tarball ships `dist/`, both READMEs, the licence and `package.json` (check with `npm pack --dry-run`).
+
 ## Architecture
 
 - `src/index.ts`: public entry, exports `init` and the public types only.

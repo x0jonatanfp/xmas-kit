@@ -1,4 +1,4 @@
-.PHONY: verify check-clean release
+.PHONY: verify check-clean release publish-check publish
 
 CATV := npx -y commit-and-tag-version@13.3.0
 
@@ -14,3 +14,9 @@ check-clean:
 release: check-clean verify
 	$(CATV)
 	git push --follow-tags origin main
+
+publish-check: check-clean verify
+	pnpm publish --dry-run
+
+publish: publish-check
+	pnpm publish
