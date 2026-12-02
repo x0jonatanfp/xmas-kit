@@ -1,6 +1,6 @@
 # AGENTS.md
 
-`xmas-kit`: zero-dependency TypeScript library that decorates any website for Christmas: falling snow, snow caps on panels, string lights, a tree and a Santa hat on a logo, plus a floating button to switch everything off. The repo is private until the first stable release.
+`xmas-kit`: zero-dependency TypeScript library that decorates any website for Christmas: falling snow, snow caps on panels, string lights, a tree and a Santa hat on a logo, plus a floating button to switch everything off.
 
 ## Commands
 
@@ -42,7 +42,7 @@ Releases: `make release` (needs a clean tree) runs those checks, computes the ve
 
 ## Status
 
-All five modules are built and covered by tests: snow, caps, lights, tree, hat and the toggle. The repo is private until the person decides to publish it; publishing means the checklist for new tools (gitleaks and term audit, bilingual README, public repo, ficha in the site's Laboratorio) plus setting up `commit-and-tag-version` for releases.
+Public, MIT. All modules are built and covered by tests: snow, caps, lights, tree, hat and the toggle. The first public release is 1.0.0; versions come from the commit types through `make release`.
 
 ## Gotchas
 
