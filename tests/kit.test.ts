@@ -1,4 +1,6 @@
 import { init } from "../src/kit";
+import { LAYER_ORDER } from "../src/layers";
+import { DEFAULT_TREE_MIN_VIEWPORT_WIDTH } from "../src/modules/tree";
 import { DEFAULT_STORAGE_KEY } from "../src/state";
 import {
   createFakeContext,
@@ -17,6 +19,7 @@ const monthDay = (date: Date) =>
 const snowCanvas = () => document.querySelector("canvas.xmas-snow");
 const toggleButton = () => document.querySelector("button.xmas-toggle");
 const kitStyle = () => document.querySelector("style[data-xmas-kit]");
+const insertedStyle = () => kitStyle() as HTMLStyleElement | null;
 
 describe("init", () => {
   let canvasControl: CanvasControl;
@@ -256,6 +259,114 @@ describe("init", () => {
     expect(snowCanvas()).toBeNull();
     expect(capLayer()).not.toBeNull();
     reduced.destroy();
+  });
+
+  it("mounts the lights, the tree and the hat with the kit", () => {
+    document.body.innerHTML = '<a href="/" data-xmas-hat>Home</a>';
+    const lightsLayer = () => document.querySelector(".xmas-lights-layer");
+    const tree = () => document.querySelector(".xmas-tree");
+    const hatLayer = () => document.querySelector(".xmas-hat-layer");
+    const kit = init({ season: false });
+
+    expect(lightsLayer()).not.toBeNull();
+    expect(tree()).not.toBeNull();
+    expect(hatLayer()).not.toBeNull();
+
+    kit.disable();
+    expect(lightsLayer()).toBeNull();
+    expect(tree()).toBeNull();
+    expect(hatLayer()).toBeNull();
+
+    kit.enable();
+    expect(lightsLayer()).not.toBeNull();
+    expect(tree()).not.toBeNull();
+    expect(hatLayer()).not.toBeNull();
+
+    kit.destroy();
+    expect(lightsLayer()).toBeNull();
+    expect(tree()).toBeNull();
+    expect(hatLayer()).toBeNull();
+    expect(document.body.children).toHaveLength(1);
+  });
+
+  it("stacks the decorations in one known order", () => {
+    document.body.innerHTML = '<article data-xmas-cap></article><a data-xmas-hat>Home</a>';
+
+    const kit = init({ season: false });
+
+    const zIndexOf = (selector: string) =>
+      (document.querySelector(selector) as HTMLElement).style.zIndex;
+    expect(zIndexOf(".xmas-cap-layer")).toBe(String(LAYER_ORDER.caps));
+    expect(zIndexOf(".xmas-lights-layer")).toBe(String(LAYER_ORDER.lights));
+    expect(zIndexOf(".xmas-tree")).toBe(String(LAYER_ORDER.tree));
+    expect(zIndexOf(".xmas-hat-layer")).toBe(String(LAYER_ORDER.hat));
+    expect(insertedStyle()?.textContent).toContain(`z-index:${LAYER_ORDER.snow}`);
+    expect(Number(zIndexOf("button.xmas-toggle"))).toBeGreaterThan(LAYER_ORDER.snow);
+
+    kit.destroy();
+  });
+
+  it("leaves out the lights, the tree or the hat when they are turned off", () => {
+    document.body.innerHTML = '<a data-xmas-hat></a>';
+
+    const kit = init({ season: false, lights: false, tree: false, hat: false });
+
+    expect(document.querySelector(".xmas-lights-layer")).toBeNull();
+    expect(document.querySelector(".xmas-tree")).toBeNull();
+    expect(document.querySelector(".xmas-hat-layer")).toBeNull();
+    expect(snowCanvas()).not.toBeNull();
+    kit.destroy();
+  });
+
+  it("keeps the still decorations while motion is reduced", () => {
+    document.body.innerHTML = '<article data-xmas-cap></article><a data-xmas-hat></a>';
+    motion.setReduced(true);
+
+    const kit = init({ season: false });
+
+    expect(snowCanvas()).toBeNull();
+    expect(document.querySelector(".xmas-cap-layer")).not.toBeNull();
+    expect(document.querySelector(".xmas-lights-layer")).not.toBeNull();
+    expect(document.querySelector(".xmas-tree")).not.toBeNull();
+    expect(document.querySelector(".xmas-hat-layer")).not.toBeNull();
+    kit.destroy();
+  });
+
+  it("passes the lights, tree and hat options through", () => {
+    document.body.innerHTML = '<div class="brand"></div>';
+
+    const kit = init({
+      season: false,
+      lights: { twinkle: false },
+      tree: { position: "bottom-left", size: 120 },
+      hat: { target: ".brand" },
+    });
+
+    expect(document.querySelector(".xmas-lights-layer")?.className).toContain(
+      "xmas-lights--still",
+    );
+    expect(document.querySelector(".xmas-tree")?.className).toBe("xmas-tree xmas-tree--left");
+    expect((document.querySelector(".xmas-tree") as HTMLElement).style.width).toBe("120px");
+    expect(document.querySelector(".brand .xmas-hat-layer")).not.toBeNull();
+    kit.destroy();
+  });
+
+  it("hides the tree on narrow screens from the kit breakpoint", () => {
+    const kit = init({ season: false });
+    expect(insertedStyle()?.textContent).toContain(
+      `@media (width < ${DEFAULT_TREE_MIN_VIEWPORT_WIDTH}px){.xmas-tree{display:none}}`,
+    );
+    kit.destroy();
+
+    const narrow = init({ season: false, tree: { minViewportWidth: 480 } });
+    expect(insertedStyle()?.textContent).toContain(
+      "@media (width < 480px){.xmas-tree{display:none}}",
+    );
+    narrow.destroy();
+
+    const withoutTree = init({ season: false, tree: false });
+    expect(insertedStyle()?.textContent).not.toContain("@media (width <");
+    withoutTree.destroy();
   });
 
   it("passes the toggle options through", () => {

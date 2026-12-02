@@ -1,7 +1,10 @@
 import { prefersReducedMotion, watchReducedMotion } from "./motion";
 import { createCapsDecoration, type CapsOptions } from "./modules/caps";
+import { createHatDecoration, type HatOptions } from "./modules/hat";
+import { createLightsDecoration, type LightsOptions } from "./modules/lights";
 import { createSnowDecoration, type SnowOptions } from "./modules/snow";
 import { createToggleDecoration, type ToggleOptions } from "./modules/toggle";
+import { DEFAULT_TREE_MIN_VIEWPORT_WIDTH, createTreeDecoration, type TreeOptions } from "./modules/tree";
 import { DEFAULT_SEASON, isInSeason, type SeasonWindow } from "./season";
 import { DEFAULT_STORAGE_KEY, createState, readLocalStorage } from "./state";
 import { insertStyles } from "./styles";
@@ -9,6 +12,9 @@ import { insertStyles } from "./styles";
 export interface XmasKitOptions {
   snow?: boolean | SnowOptions;
   caps?: boolean | CapsOptions;
+  lights?: boolean | LightsOptions;
+  tree?: boolean | TreeOptions;
+  hat?: boolean | HatOptions;
   toggle?: boolean | ToggleOptions;
   season?: false | SeasonWindow;
   storageKey?: string;
@@ -25,6 +31,17 @@ export interface XmasKit {
 }
 
 export type ChangeListener = (enabled: boolean) => void;
+
+interface Decoration {
+  mount(): void;
+  unmount(): void;
+}
+
+interface Slot {
+  decoration: Decoration | null;
+  motionSensitive: boolean;
+  active: boolean;
+}
 
 function hasDom(): boolean {
   return typeof window !== "undefined" && typeof document !== "undefined";
@@ -63,6 +80,16 @@ function createKit(options: XmasKitOptions): XmasKit {
     options.caps === false
       ? null
       : createCapsDecoration(typeof options.caps === "object" ? options.caps : {});
+  const lights =
+    options.lights === false
+      ? null
+      : createLightsDecoration(typeof options.lights === "object" ? options.lights : {});
+  const treeOptions = typeof options.tree === "object" ? options.tree : {};
+  const tree = options.tree === false ? null : createTreeDecoration(treeOptions);
+  const hat =
+    options.hat === false
+      ? null
+      : createHatDecoration(typeof options.hat === "object" ? options.hat : {});
   const toggle =
     options.toggle === false
       ? null
@@ -70,46 +97,45 @@ function createKit(options: XmasKitOptions): XmasKit {
           typeof options.toggle === "object" ? options.toggle : {},
           () => kit.toggle(),
         );
-  const style = insertStyles();
+  const style = insertStyles({
+    treeMinViewportWidth: tree
+      ? (treeOptions.minViewportWidth ?? DEFAULT_TREE_MIN_VIEWPORT_WIDTH)
+      : undefined,
+  });
+
+  const slots: Slot[] = [
+    { decoration: caps, motionSensitive: false, active: false },
+    { decoration: lights, motionSensitive: false, active: false },
+    { decoration: tree, motionSensitive: false, active: false },
+    { decoration: hat, motionSensitive: false, active: false },
+    { decoration: snow, motionSensitive: true, active: false },
+  ];
 
   let enabled = state.read();
-  let snowMounted = false;
-  let capsMounted = false;
   let destroyed = false;
 
-  const syncSnow = () => {
-    if (!snow || destroyed) {
+  const syncLayers = () => {
+    if (destroyed) {
       return;
     }
-    const shouldMount = enabled && !prefersReducedMotion();
-    if (shouldMount === snowMounted) {
-      return;
+    for (const slot of slots) {
+      if (!slot.decoration) {
+        continue;
+      }
+      const shouldMount = enabled && (!slot.motionSensitive || !prefersReducedMotion());
+      if (shouldMount === slot.active) {
+        continue;
+      }
+      if (shouldMount) {
+        slot.decoration.mount();
+      } else {
+        slot.decoration.unmount();
+      }
+      slot.active = shouldMount;
     }
-    if (shouldMount) {
-      snow.mount();
-    } else {
-      snow.unmount();
-    }
-    snowMounted = shouldMount;
   };
 
-  const syncCaps = () => {
-    if (!caps || destroyed) {
-      return;
-    }
-    const shouldMount = enabled;
-    if (shouldMount === capsMounted) {
-      return;
-    }
-    if (shouldMount) {
-      caps.mount();
-    } else {
-      caps.unmount();
-    }
-    capsMounted = shouldMount;
-  };
-
-  const stopWatchingMotion = watchReducedMotion(() => syncSnow());
+  const stopWatchingMotion = watchReducedMotion(() => syncLayers());
 
   const setEnabled = (next: boolean) => {
     if (destroyed || enabled === next) {
@@ -118,8 +144,7 @@ function createKit(options: XmasKitOptions): XmasKit {
     enabled = next;
     state.write(enabled);
     state.paint(enabled);
-    syncSnow();
-    syncCaps();
+    syncLayers();
     toggle?.setPressed(enabled);
     for (const listener of [...listeners]) {
       listener(enabled);
@@ -153,10 +178,10 @@ function createKit(options: XmasKitOptions): XmasKit {
       }
       destroyed = true;
       stopWatchingMotion();
-      snow?.unmount();
-      snowMounted = false;
-      caps?.unmount();
-      capsMounted = false;
+      for (const slot of slots) {
+        slot.decoration?.unmount();
+        slot.active = false;
+      }
       toggle?.unmount();
       style.remove();
       state.reset();
@@ -167,8 +192,7 @@ function createKit(options: XmasKitOptions): XmasKit {
   state.paint(enabled);
   toggle?.mount();
   toggle?.setPressed(enabled);
-  syncSnow();
-  syncCaps();
+  syncLayers();
 
   return kit;
 }

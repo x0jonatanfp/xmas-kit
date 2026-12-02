@@ -19,8 +19,8 @@ const layerFor = (target: Element) => createSiblingLayer(target, document.create
 describe("sibling layer", () => {
   afterEach(() => {
     restoreOffsetParent();
-    delete (window as unknown as Record<string, unknown>).scrollX;
-    delete (window as unknown as Record<string, unknown>).scrollY;
+    Object.defineProperty(window, "scrollX", { configurable: true, value: 0 });
+    Object.defineProperty(window, "scrollY", { configurable: true, value: 0 });
     document.body.innerHTML = "";
   });
 
@@ -90,6 +90,27 @@ describe("sibling layer", () => {
     layer.place();
 
     expect(layer.element.hidden).toBe(false);
+  });
+
+  it("inserts the layer after the target when asked", () => {
+    const { panel } = tree();
+
+    const layer = createSiblingLayer(panel, document.createElement("div"), { after: true });
+
+    expect(panel.nextElementSibling).toBe(layer.element);
+    expect(panel.previousElementSibling).toBeNull();
+  });
+
+  it("takes its own width instead of copying the target one", () => {
+    const { panel } = tree();
+    stubRect(panel, { left: 0, top: 0, width: 300, height: 100 });
+    const layer = layerFor(panel);
+
+    layer.place({ x: 3, y: -40, width: 90 });
+
+    expect(layer.element.style.width).toBe("90px");
+    expect(layer.element.style.left).toBe("3px");
+    expect(layer.element.style.top).toBe("-40px");
   });
 
   it("takes the layer away without touching the target", () => {

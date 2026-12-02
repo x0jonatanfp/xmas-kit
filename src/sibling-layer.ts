@@ -1,11 +1,16 @@
-export interface SiblingOffset {
+export interface SiblingPlacement {
   x?: number;
   y?: number;
+  width?: number;
+}
+
+export interface SiblingLayerOptions {
+  after?: boolean;
 }
 
 export interface SiblingLayer {
   element: HTMLElement;
-  place(offset?: SiblingOffset): void;
+  place(placement?: SiblingPlacement): void;
   remove(): void;
 }
 
@@ -25,8 +30,16 @@ function containerOrigin(element: HTMLElement): { left: number; top: number } {
   };
 }
 
-export function createSiblingLayer(target: Element, element: HTMLElement): SiblingLayer {
-  target.before(element);
+export function createSiblingLayer(
+  target: Element,
+  element: HTMLElement,
+  options: SiblingLayerOptions = {},
+): SiblingLayer {
+  if (options.after) {
+    target.after(element);
+  } else {
+    target.before(element);
+  }
 
   const placeAt = (left: number, top: number) => {
     element.style.left = `${Math.round(left)}${PIXEL}`;
@@ -36,11 +49,11 @@ export function createSiblingLayer(target: Element, element: HTMLElement): Sibli
   return {
     element,
 
-    place(offset: SiblingOffset = {}) {
+    place(placement: SiblingPlacement = {}) {
       const rect = target.getBoundingClientRect();
-      const dx = offset.x ?? 0;
-      const dy = offset.y ?? 0;
-      element.style.width = `${Math.round(rect.width)}${PIXEL}`;
+      const dx = placement.x ?? 0;
+      const dy = placement.y ?? 0;
+      element.style.width = `${Math.round(placement.width ?? rect.width)}${PIXEL}`;
       element.hidden = rect.width <= 0;
       if (getComputedStyle(target).position === FIXED) {
         element.style.position = FIXED;

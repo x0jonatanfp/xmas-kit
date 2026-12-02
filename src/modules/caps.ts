@@ -8,6 +8,13 @@ import {
   capSeed,
   defaultCapDepth,
 } from "../caps-profile";
+import {
+  clipsContent,
+  positionRelative,
+  type InlinePosition,
+  type StyledElement,
+} from "../element-layer";
+import { LAYER_ORDER } from "../layers";
 import { createSiblingLayer, type SiblingLayer } from "../sibling-layer";
 
 export interface CapsOptions {
@@ -22,11 +29,9 @@ export interface CapsDecoration {
   unmount(): void;
 }
 
-type StyledElement = Element & { style: CSSStyleDeclaration };
-
 export const DEFAULT_CAPS_SELECTOR = "[data-xmas-cap]";
 export const DEFAULT_CAP_COLOR = "#ffffff";
-export const DEFAULT_CAP_Z_INDEX = 1;
+export const DEFAULT_CAP_Z_INDEX = LAYER_ORDER.caps;
 export const CAP_LAYER_CLASS = "xmas-cap-layer";
 export const CAP_PART_ATTRIBUTE = "data-xmas-cap-part";
 
@@ -48,7 +53,7 @@ interface Cap {
   mound: SVGPathElement;
   cornice: SVGPathElement;
   drips: SVGPathElement;
-  position: string | null;
+  placement: InlinePosition | null;
 }
 
 function nextGradientId(): string {
@@ -62,12 +67,6 @@ function measureWidth(element: Element): number {
 
 function boxWidth(element: Element): number {
   return Math.max(0, Math.round(element.getBoundingClientRect().width));
-}
-
-function clipsContent(style: CSSStyleDeclaration): boolean {
-  return [style.overflow, style.overflowX, style.overflowY].some((value) =>
-    (value ?? "").split(/\s+/).some((token) => token !== "" && token !== "visible"),
-  );
 }
 
 function borderTopWidth(style: CSSStyleDeclaration): number {
@@ -203,15 +202,12 @@ export function createCapsDecoration(options: CapsOptions = {}): CapsDecoration 
     svg.append(defs, mound, cornice, drips);
     layer.append(svg);
 
-    const computed = getComputedStyle(element);
-    const sibling = clipsContent(computed) ? createSiblingLayer(element, layer) : null;
-    let position: string | null = null;
+    const sibling = clipsContent(getComputedStyle(element))
+      ? createSiblingLayer(element, layer)
+      : null;
+    let placement: InlinePosition | null = null;
     if (!sibling) {
-      position =
-        computed.position === "" || computed.position === "static" ? element.style.position : null;
-      if (position !== null) {
-        element.style.position = "relative";
-      }
+      placement = positionRelative(element);
       element.append(layer);
     }
 
@@ -226,7 +222,7 @@ export function createCapsDecoration(options: CapsOptions = {}): CapsDecoration 
       mound,
       cornice,
       drips,
-      position,
+      placement,
     };
     sequence += 1;
     caps.set(element, cap);
@@ -243,13 +239,7 @@ export function createCapsDecoration(options: CapsOptions = {}): CapsDecoration 
     } else {
       cap.layer.remove();
     }
-    if (cap.position === null) {
-      return;
-    }
-    cap.element.style.position = cap.position;
-    if (cap.element.getAttribute("style") === "") {
-      cap.element.removeAttribute("style");
-    }
+    cap.placement?.restore();
   };
 
   const sync = () => {

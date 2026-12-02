@@ -1,7 +1,13 @@
+import { LAYER_ORDER } from "./layers";
+
 export const STYLE_MARKER = "data-xmas-kit";
 
+export interface StyleOptions {
+  treeMinViewportWidth?: number;
+}
+
 const STYLES = `
-.xmas-snow{position:fixed;inset:0;display:block;width:100%;height:100%;pointer-events:none}
+.xmas-snow{position:fixed;inset:0;display:block;width:100%;height:100%;pointer-events:none;z-index:${LAYER_ORDER.snow}}
 .xmas-cap-layer{
   position:absolute;
   left:0;
@@ -17,6 +23,37 @@ const STYLES = `
   filter:drop-shadow(0 1px 2px rgb(15 23 42 / 25%));
 }
 @keyframes xmas-cap-grow{from{opacity:0;transform:scaleY(0)}to{opacity:1;transform:scaleY(1)}}
+.xmas-lights-layer{pointer-events:none;line-height:0}
+.xmas-lights-layer svg{display:block;width:100%;height:100%;overflow:visible}
+.xmas-tree{
+  position:fixed;
+  bottom:calc(16px + env(safe-area-inset-bottom,0px));
+  pointer-events:none;
+  line-height:0;
+}
+.xmas-tree--left{left:calc(16px + env(safe-area-inset-left,0px))}
+.xmas-tree--right{right:calc(16px + env(safe-area-inset-right,0px))}
+.xmas-tree svg{
+  display:block;
+  width:100%;
+  height:100%;
+  overflow:visible;
+  filter:drop-shadow(0 4px 8px rgb(2 6 23 / 45%));
+}
+.xmas-hat-layer{position:absolute;pointer-events:none;line-height:0}
+.xmas-hat-layer svg{
+  display:block;
+  width:100%;
+  height:100%;
+  overflow:visible;
+  filter:drop-shadow(0 2px 4px rgb(2 6 23 / 35%));
+}
+@media (prefers-reduced-motion:no-preference){
+  .xmas-lights-layer:not(.xmas-lights--still) .xmas-lights-bulb{animation:xmas-lights-twinkle 2.4s ease-in-out infinite}
+  .xmas-tree-light{animation:xmas-tree-twinkle 2.8s ease-in-out infinite}
+}
+@keyframes xmas-lights-twinkle{0%,100%{opacity:1}40%{opacity:0.42}70%{opacity:0.92}}
+@keyframes xmas-tree-twinkle{0%,100%{opacity:1}45%{opacity:0.28}72%{opacity:0.85}}
 .xmas-toggle{
   position:fixed;
   display:grid;
@@ -46,10 +83,15 @@ const STYLES = `
 @media (forced-colors:active){.xmas-toggle{background:Canvas;color:CanvasText;border-color:CanvasText}}
 `;
 
-export function insertStyles(): HTMLStyleElement {
+export function insertStyles(options: StyleOptions = {}): HTMLStyleElement {
   const style = document.createElement("style");
   style.setAttribute(STYLE_MARKER, "");
-  style.textContent = STYLES;
+  const minViewportWidth = options.treeMinViewportWidth;
+  const treeRule =
+    minViewportWidth === undefined
+      ? ""
+      : `@media (width < ${minViewportWidth}px){.xmas-tree{display:none}}\n`;
+  style.textContent = `${STYLES}${treeRule}`;
   (document.head ?? document.documentElement).append(style);
   return style;
 }
