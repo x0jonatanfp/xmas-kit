@@ -43,7 +43,7 @@ describe("stylesheet", () => {
   it("hides the tree on narrow screens only when it is given a breakpoint", () => {
     const css = insertStyles({ treeMinViewportWidth: 900 }).textContent ?? "";
 
-    expect(css).toContain("@media (width < 900px){.xmas-tree{display:none}}");
+    expect(css).toContain("@media (width < 900px){.xmas-tree--fixed{display:none}}");
   });
 
   it("leaves the tree visible everywhere without a breakpoint", () => {
@@ -61,5 +61,31 @@ describe("stylesheet", () => {
     expect(optIn).toContain("xmas-tree-twinkle");
     expect(reduce).toContain(".xmas-cap-layer{animation:none}");
     expect(reduce).not.toContain("xmas-lights-twinkle");
+    expect(reduce).not.toContain("xmas-lights-glow");
+  });
+
+  it("keeps every light visibly lit at the bottom of its twinkle", () => {
+    const css = insertStyles().textContent ?? "";
+    const lowest = (name: string) => {
+      const frames = new RegExp(`@keyframes ${name}\\{(.*?)\\}\\}`).exec(css)?.[1] ?? "";
+      return Math.min(...[...frames.matchAll(/opacity:([\d.]+)/g)].map((match) => Number(match[1])));
+    };
+
+    expect(lowest("xmas-lights-twinkle")).toBe(0.75);
+    expect(lowest("xmas-tree-twinkle")).toBe(0.55);
+    expect(lowest("xmas-lights-glow")).toBe(0.25);
+  });
+
+  it("drops the hat fold when the hat is too small to show it", () => {
+    const css = insertStyles().textContent ?? "";
+
+    expect(css).toContain(".xmas-hat--small .xmas-hat-fold{display:none}");
+  });
+
+  it("only pins the fallback tree to the window", () => {
+    const css = insertStyles().textContent ?? "";
+
+    expect(ruleFor(css, ".xmas-tree")).not.toContain("position:fixed");
+    expect(ruleFor(css, ".xmas-tree--fixed")).toContain("position:fixed");
   });
 });

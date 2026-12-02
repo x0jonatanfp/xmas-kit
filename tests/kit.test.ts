@@ -345,7 +345,9 @@ describe("init", () => {
     expect(document.querySelector(".xmas-lights-layer")?.className).toContain(
       "xmas-lights--still",
     );
-    expect(document.querySelector(".xmas-tree")?.className).toBe("xmas-tree xmas-tree--left");
+    expect(document.querySelector(".xmas-tree")?.className).toBe(
+      "xmas-tree xmas-tree--fixed xmas-tree--left",
+    );
     expect((document.querySelector(".xmas-tree") as HTMLElement).style.width).toBe("120px");
     expect(document.querySelector(".brand .xmas-hat-layer")).not.toBeNull();
     kit.destroy();
@@ -354,13 +356,13 @@ describe("init", () => {
   it("hides the tree on narrow screens from the kit breakpoint", () => {
     const kit = init({ season: false });
     expect(insertedStyle()?.textContent).toContain(
-      `@media (width < ${DEFAULT_TREE_MIN_VIEWPORT_WIDTH}px){.xmas-tree{display:none}}`,
+      `@media (width < ${DEFAULT_TREE_MIN_VIEWPORT_WIDTH}px){.xmas-tree--fixed{display:none}}`,
     );
     kit.destroy();
 
     const narrow = init({ season: false, tree: { minViewportWidth: 480 } });
     expect(insertedStyle()?.textContent).toContain(
-      "@media (width < 480px){.xmas-tree{display:none}}",
+      "@media (width < 480px){.xmas-tree--fixed{display:none}}",
     );
     narrow.destroy();
 

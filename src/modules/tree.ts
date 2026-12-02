@@ -1,24 +1,52 @@
+import { createAnchoredLayers, placeLayer, type AnchoredLayer } from "../anchored-layers";
+import { clipsContent, type StyledElement } from "../element-layer";
 import { LAYER_ORDER } from "../layers";
 import {
+  DEFAULT_TREE_BAUBLE_COLORS,
+  DEFAULT_TREE_FOLIAGE,
+  DEFAULT_TREE_LIGHT_COLOR,
+  DEFAULT_TREE_SNOW_COLOR,
+  DEFAULT_TREE_STAR_COLOR,
+  DEFAULT_TREE_TRUNK_COLOR,
   TREE_ASPECT,
+  TREE_BAUBLES,
+  TREE_BAUBLE_RADIUS,
+  TREE_BAUBLE_SHINE,
+  TREE_DRIP_PATHS,
+  TREE_GROUND_PATH,
   TREE_LIGHTS,
-  TREE_LIGHT_COLOR,
-  TREE_ORNAMENTS,
-  TREE_SNOW,
-  TREE_SNOW_COLOR,
-  TREE_STAR_COLOR,
+  TREE_LIGHT_CORE_RADIUS,
+  TREE_LIGHT_HALO,
+  TREE_RIM_WIDTH,
+  TREE_SHADE_COLOR,
+  TREE_SHADE_OPACITY,
   TREE_STAR_PATH,
-  TREE_TIER_COLORS,
-  TREE_TIER_PATHS,
-  TREE_TRUNK_COLOR,
+  TREE_TIERS,
+  TREE_TOP_SNOW_PATH,
   TREE_TRUNK_PATH,
   TREE_VIEWBOX,
 } from "../svg/tree";
+import { DEFAULT_CAPS_SELECTOR } from "./caps";
+
+export type TreeAlign = "start" | "center" | "end";
+
+export interface TreeColors {
+  foliage?: [string, string, string];
+  snow?: string;
+  star?: string;
+  lights?: string;
+  trunk?: string;
+  baubles?: string[];
+}
 
 export interface TreeOptions {
-  position?: "bottom-left" | "bottom-right";
+  target?: string;
+  align?: TreeAlign;
+  inset?: number;
   size?: number;
+  position?: "bottom-left" | "bottom-right";
   minViewportWidth?: number;
+  colors?: TreeColors;
   zIndex?: number;
 }
 
@@ -27,96 +55,201 @@ export interface TreeDecoration {
   unmount(): void;
 }
 
-export const DEFAULT_TREE_SIZE = 140;
+export const DEFAULT_TREE_SELECTOR = "[data-xmas-tree]";
+export const DEFAULT_TREE_ALIGN: TreeAlign = "end";
+export const DEFAULT_TREE_INSET = 24;
+export const DEFAULT_TREE_SIZE = 76;
 export const DEFAULT_TREE_MIN_VIEWPORT_WIDTH = 720;
 export const DEFAULT_TREE_Z_INDEX = LAYER_ORDER.tree;
 export const TREE_CLASS = "xmas-tree";
+export const TREE_FIXED_CLASS = "xmas-tree--fixed";
+export const TREE_ANCHORED_CLASS = "xmas-tree--anchored";
 export const TREE_LIGHT_CLASS = "xmas-tree-light";
+export const TREE_ATTRIBUTE = "data-xmas-tree";
+export const MIN_TREE_SIZE = 48;
+export const MAX_TREE_SIZE = 160;
+export const TREE_CORNER_CLEARANCE = 8;
+export const TREE_GROUND_SINK = 3;
+export const TREE_UNDER_CAP_Z_INDEX = LAYER_ORDER.caps - 1;
 
 const SVG_NAMESPACE = "http://www.w3.org/2000/svg";
-const MIN_TREE_SIZE = 48;
-const MAX_TREE_SIZE = 420;
-const MAX_ORNAMENT_RADIUS = 2.6;
-const MAX_LIGHT_RADIUS = 1.7;
-const SNOW_OPACITY = "0.92";
 const TWINKLE_STEPS = [0, 0.9, 1.8];
+const ALIGNS: readonly TreeAlign[] = ["start", "center", "end"];
+const REPLACED_SELECTOR = "img, svg, video, canvas, picture, input";
 
-function path(d: string, fill: string): SVGPathElement {
-  const node = document.createElementNS(SVG_NAMESPACE, "path");
-  node.setAttribute("d", d);
-  node.setAttribute("fill", fill);
+type Attributes = Record<string, string | number>;
+
+function svgNode<K extends keyof SVGElementTagNameMap>(
+  tag: K,
+  attributes: Attributes,
+): SVGElementTagNameMap[K] {
+  const node = document.createElementNS(SVG_NAMESPACE, tag);
+  for (const [name, value] of Object.entries(attributes)) {
+    node.setAttribute(name, String(value));
+  }
   return node;
 }
 
-function circle(cx: number, cy: number, r: number, fill: string): SVGCircleElement {
-  const node = document.createElementNS(SVG_NAMESPACE, "circle");
-  node.setAttribute("cx", String(cx));
-  node.setAttribute("cy", String(cy));
-  node.setAttribute("r", String(r));
-  node.setAttribute("fill", fill);
-  return node;
+interface TreePalette {
+  foliage: readonly string[];
+  snow: string;
+  star: string;
+  lights: string;
+  trunk: string;
+  baubles: readonly string[];
 }
 
-function drift(cx: number, cy: number, rx: number, ry: number): SVGEllipseElement {
-  const node = document.createElementNS(SVG_NAMESPACE, "ellipse");
-  node.setAttribute("cx", String(cx));
-  node.setAttribute("cy", String(cy));
-  node.setAttribute("rx", String(rx));
-  node.setAttribute("ry", String(ry));
-  node.setAttribute("fill", TREE_SNOW_COLOR);
-  node.setAttribute("opacity", SNOW_OPACITY);
-  return node;
+function paletteOf(colors: TreeColors = {}): TreePalette {
+  return {
+    foliage: colors.foliage ?? DEFAULT_TREE_FOLIAGE,
+    snow: colors.snow ?? DEFAULT_TREE_SNOW_COLOR,
+    star: colors.star ?? DEFAULT_TREE_STAR_COLOR,
+    lights: colors.lights ?? DEFAULT_TREE_LIGHT_COLOR,
+    trunk: colors.trunk ?? DEFAULT_TREE_TRUNK_COLOR,
+    baubles: colors.baubles?.length ? colors.baubles : DEFAULT_TREE_BAUBLE_COLORS,
+  };
 }
 
-function buildTree(): SVGSVGElement {
-  const svg = document.createElementNS(SVG_NAMESPACE, "svg");
-  svg.setAttribute("viewBox", TREE_VIEWBOX);
-  svg.setAttribute("aria-hidden", "true");
-  svg.setAttribute("focusable", "false");
-  svg.append(
-    path(TREE_TRUNK_PATH, TREE_TRUNK_COLOR),
-    ...TREE_TIER_PATHS.map((d, index) => path(d, TREE_TIER_COLORS[index] ?? TREE_TRUNK_COLOR)),
-    ...TREE_SNOW.map((item) => drift(item.cx, item.cy, item.rx, item.ry)),
-    ...TREE_ORNAMENTS.map((item) =>
-      circle(item.x, item.y, MAX_ORNAMENT_RADIUS, item.color),
-    ),
-    path(TREE_STAR_PATH, TREE_STAR_COLOR),
-    ...TREE_LIGHTS.map((item, index) => {
-      const light = circle(item.x, item.y, MAX_LIGHT_RADIUS, TREE_LIGHT_COLOR);
-      light.setAttribute("class", TREE_LIGHT_CLASS);
-      light.style.animationDelay = `${TWINKLE_STEPS[index % TWINKLE_STEPS.length] ?? 0}s`;
-      return light;
+function buildTree(palette: TreePalette): SVGSVGElement {
+  const svg = svgNode("svg", { viewBox: TREE_VIEWBOX, "aria-hidden": "true", focusable: "false" });
+  const tiers = TREE_TIERS.map((tier, index) => [
+    svgNode("path", { d: tier.body, fill: palette.foliage[index] ?? DEFAULT_TREE_FOLIAGE[index] ?? "" }),
+    svgNode("path", { d: tier.shade, fill: TREE_SHADE_COLOR, opacity: TREE_SHADE_OPACITY }),
+    svgNode("path", {
+      d: tier.rim,
+      fill: "none",
+      stroke: palette.snow,
+      "stroke-width": TREE_RIM_WIDTH,
+      "stroke-linecap": "round",
+      "stroke-linejoin": "round",
     }),
+  ]).reverse();
+  const baubles = TREE_BAUBLES.map((spot, index) => [
+    svgNode("circle", {
+      cx: spot.x,
+      cy: spot.y,
+      r: TREE_BAUBLE_RADIUS,
+      fill: palette.baubles[index % palette.baubles.length] ?? DEFAULT_TREE_BAUBLE_COLORS[0],
+    }),
+    svgNode("circle", {
+      cx: spot.x + TREE_BAUBLE_SHINE.dx,
+      cy: spot.y + TREE_BAUBLE_SHINE.dy,
+      r: TREE_BAUBLE_SHINE.r,
+      fill: "#ffffff",
+      opacity: TREE_BAUBLE_SHINE.opacity,
+    }),
+  ]);
+  const lights = TREE_LIGHTS.map((spot, index) => {
+    const light = svgNode("g", { class: TREE_LIGHT_CLASS });
+    light.style.animationDelay = `${TWINKLE_STEPS[index % TWINKLE_STEPS.length] ?? 0}s`;
+    light.append(
+      svgNode("circle", {
+        cx: spot.x,
+        cy: spot.y,
+        r: TREE_LIGHT_HALO.r,
+        fill: palette.lights,
+        opacity: TREE_LIGHT_HALO.opacity,
+      }),
+      svgNode("circle", { cx: spot.x, cy: spot.y, r: TREE_LIGHT_CORE_RADIUS, fill: palette.lights }),
+    );
+    return light;
+  });
+  svg.append(
+    svgNode("path", { d: TREE_TRUNK_PATH, fill: palette.trunk }),
+    ...tiers.flat(),
+    svgNode("path", { d: TREE_TOP_SNOW_PATH, fill: palette.snow }),
+    ...TREE_DRIP_PATHS.map((d) => svgNode("path", { d, fill: palette.snow })),
+    svgNode("path", { d: TREE_GROUND_PATH, fill: palette.snow }),
+    ...baubles.flat(),
+    ...lights,
+    svgNode("path", { d: TREE_STAR_PATH, fill: palette.star }),
   );
   return svg;
 }
 
-export function createTreeDecoration(options: TreeOptions = {}): TreeDecoration {
-  const position = options.position === "bottom-left" ? "left" : "right";
-  const size = Math.min(MAX_TREE_SIZE, Math.max(MIN_TREE_SIZE, options.size ?? DEFAULT_TREE_SIZE));
-  const zIndex = options.zIndex ?? DEFAULT_TREE_Z_INDEX;
+function alignOf(element: Element, fallback: TreeAlign): TreeAlign {
+  const value = element.getAttribute(TREE_ATTRIBUTE)?.trim() as TreeAlign | undefined;
+  return value && ALIGNS.includes(value) ? value : fallback;
+}
 
-  let layer: HTMLDivElement | null = null;
+export function treeOffset(
+  align: TreeAlign,
+  span: number,
+  size: number,
+  inset: number,
+  radius: number,
+): number {
+  if (align === "center") {
+    return Math.round((span - size) / 2);
+  }
+  const gap = Math.max(inset, radius + TREE_CORNER_CLEARANCE);
+  return Math.round(align === "start" ? gap : span - gap - size);
+}
+
+export function createTreeDecoration(options: TreeOptions = {}): TreeDecoration {
+  const selector = options.target?.trim() || DEFAULT_TREE_SELECTOR;
+  const align = options.align ?? DEFAULT_TREE_ALIGN;
+  const inset = options.inset ?? DEFAULT_TREE_INSET;
+  const corner = options.position === "bottom-left" ? "left" : "right";
+  const size = Math.min(MAX_TREE_SIZE, Math.max(MIN_TREE_SIZE, options.size ?? DEFAULT_TREE_SIZE));
+  const height = Math.round(size * TREE_ASPECT);
+  const zIndex = options.zIndex ?? DEFAULT_TREE_Z_INDEX;
+  const palette = paletteOf(options.colors);
+
+  let fixed: HTMLDivElement | null = null;
+
+  const layer = (modifier: string) => {
+    const element = document.createElement("div");
+    element.className = `${TREE_CLASS} ${modifier}`;
+    element.setAttribute("aria-hidden", "true");
+    element.style.width = `${size}px`;
+    element.style.height = `${height}px`;
+    element.style.zIndex = String(zIndex);
+    element.append(buildTree(palette));
+    return element;
+  };
+
+  const place = (entry: AnchoredLayer) => {
+    const { element } = entry;
+    const side = alignOf(element, align);
+    const style = getComputedStyle(element);
+    const radius =
+      Number.parseFloat(side === "start" ? style.borderTopLeftRadius : style.borderTopRightRadius) || 0;
+    const span = element.clientWidth || element.getBoundingClientRect().width;
+    const capped = element.matches(DEFAULT_CAPS_SELECTOR);
+    const border = Number.parseFloat(style.borderTopWidth) || 0;
+    const base = capped ? -border : TREE_GROUND_SINK;
+    entry.layer.style.zIndex = String(capped ? TREE_UNDER_CAP_Z_INDEX : zIndex);
+    placeLayer(entry, treeOffset(side, span, size, inset, radius), base - height, size);
+  };
+
+  const showFixed = (visible: boolean) => {
+    if (visible && !fixed) {
+      fixed = layer(`${TREE_FIXED_CLASS} ${TREE_CLASS}--${corner}`);
+      (document.body ?? document.documentElement).append(fixed);
+    } else if (!visible && fixed) {
+      fixed.remove();
+      fixed = null;
+    }
+  };
+
+  const anchored = createAnchoredLayers({
+    selector,
+    besideTarget: (element: StyledElement) =>
+      element.matches(REPLACED_SELECTOR) || clipsContent(getComputedStyle(element)),
+    build: () => layer(TREE_ANCHORED_CLASS),
+    place,
+    afterSync: (count) => showFixed(count === 0),
+  });
 
   return {
     mount() {
-      if (layer) {
-        return;
-      }
-      const element = document.createElement("div");
-      element.className = `${TREE_CLASS} ${TREE_CLASS}--${position}`;
-      element.setAttribute("aria-hidden", "true");
-      element.style.width = `${size}px`;
-      element.style.height = `${Math.round(size * TREE_ASPECT)}px`;
-      element.style.zIndex = String(zIndex);
-      element.append(buildTree());
-      (document.body ?? document.documentElement).append(element);
-      layer = element;
+      anchored.mount();
     },
 
     unmount() {
-      layer?.remove();
-      layer = null;
+      anchored.unmount();
+      showFixed(false);
     },
   };
 }

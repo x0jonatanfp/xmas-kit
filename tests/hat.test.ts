@@ -1,11 +1,15 @@
 import {
   DEFAULT_HAT_ROTATE,
   DEFAULT_HAT_Z_INDEX,
+  HAT_FOLD_CLASS,
   HAT_LAYER_CLASS,
+  HAT_SMALL_CLASS,
+  MAX_HAT_WIDTH,
+  MIN_HAT_WIDTH,
   createHatDecoration,
   type HatOptions,
 } from "../src/modules/hat";
-import { HAT_ASPECT } from "../src/svg/hat";
+import { DEFAULT_HAT_BODY_COLOR, DEFAULT_HAT_TRIM_COLOR } from "../src/svg/hat";
 import {
   restoreOffsetParent,
   stubFrames,
@@ -19,8 +23,6 @@ import {
 const layersOf = () => Array.from(document.querySelectorAll(`.${HAT_LAYER_CLASS}`)) as HTMLElement[];
 
 const layerOf = () => layersOf()[0] ?? null;
-
-const liftOf = (width: number) => Math.round(-(Math.round(width * HAT_ASPECT) * 0.82));
 
 describe("hat decoration", () => {
   let frames: FrameDriver;
@@ -59,7 +61,7 @@ describe("hat decoration", () => {
     expect(layersOf()).toHaveLength(0);
   });
 
-  it("puts a hat on the marked element", () => {
+  it("puts a hat on the corner of the marked element", () => {
     document.body.innerHTML = '<a href="/" data-xmas-hat>Home</a>';
     const brand = document.querySelector("[data-xmas-hat]") as HTMLElement;
     stubRect(brand, { width: 120, height: 40 });
@@ -71,26 +73,48 @@ describe("hat decoration", () => {
     expect(layer?.parentElement).toBe(brand);
     expect(layer?.getAttribute("aria-hidden")).toBe("true");
     expect(layer?.style.position).toBe("absolute");
-    expect(layer?.style.width).toBe("60px");
-    expect(layer?.style.height).toBe(`${Math.round(60 * HAT_ASPECT)}px`);
-    expect(layer?.style.left).toBe("0px");
-    expect(layer?.style.top).toBe(`${liftOf(60)}px`);
+    expect(layer?.style.width).toBe("36px");
+    expect(layer?.style.height).toBe("32px");
+    expect(layer?.style.left).toBe("-4px");
+    expect(layer?.style.top).toBe("-22px");
     expect(layer?.style.transform).toBe(`rotate(${DEFAULT_HAT_ROTATE}deg)`);
-    expect(layer?.style.transformOrigin).toBe("50% 100%");
+    expect(layer?.style.transformOrigin).toBe("43.75% 89.29%");
     expect(layer?.style.zIndex).toBe(String(DEFAULT_HAT_Z_INDEX));
+    expect(layer?.classList.contains(HAT_SMALL_CLASS)).toBe(false);
     expect(brand.style.position).toBe("relative");
   });
 
-  it("draws a body, a fold, a brim and a pompom", () => {
+  it("draws a body, a fold, a two-tone brim and a pompom", () => {
     document.body.innerHTML = '<div data-xmas-hat></div>';
     stubRect(document.querySelector("[data-xmas-hat]") as HTMLElement, { width: 100 });
 
     mountHat();
 
     const svg = layerOf()?.querySelector("svg");
-    expect(svg?.getAttribute("viewBox")).toBe("0 0 100 72");
-    expect(svg?.querySelectorAll("path")).toHaveLength(3);
-    expect(svg?.querySelectorAll("circle")).toHaveLength(1);
+    expect(svg?.getAttribute("viewBox")).toBe("0 0 64 56");
+    expect(svg?.querySelector("g")?.getAttribute("transform")).toBeNull();
+    expect(svg?.querySelectorAll("path")).toHaveLength(5);
+    expect(svg?.querySelectorAll(`.${HAT_FOLD_CLASS}`)).toHaveLength(1);
+    expect(svg?.querySelectorAll("circle")).toHaveLength(3);
+    expect(svg?.querySelector("path")?.getAttribute("fill")).toBe(DEFAULT_HAT_BODY_COLOR);
+    expect(svg?.querySelector("circle")?.getAttribute("fill")).toBe(DEFAULT_HAT_TRIM_COLOR);
+  });
+
+  it("takes the body and trim colours from the options", () => {
+    document.body.innerHTML = '<div data-xmas-hat></div>';
+    stubRect(document.querySelector("[data-xmas-hat]") as HTMLElement, { width: 100 });
+
+    mountHat({ colors: { body: "#2255aa", trim: "#fff8e0" } });
+
+    const svg = layerOf()?.querySelector("svg");
+    expect(svg?.querySelector("path")?.getAttribute("fill")).toBe("#2255aa");
+    const trims = Array.from(svg?.querySelectorAll("[stroke], circle") ?? []).filter(
+      (node) => !node.hasAttribute("opacity"),
+    );
+    expect(trims.length).toBe(4);
+    for (const node of trims) {
+      expect(node.getAttribute("stroke") ?? node.getAttribute("fill")).toBe("#fff8e0");
+    }
   });
 
   it("puts a hat beside a logo that replaces its content", () => {
@@ -107,38 +131,63 @@ describe("hat decoration", () => {
     expect(layer?.parentElement).toBe(link);
     expect(logo.nextElementSibling).toBe(layer);
     expect(layer?.style.position).toBe("absolute");
-    expect(layer?.style.left).toBe("24px");
-    expect(layer?.style.top).toBe(`${12 + liftOf(40)}px`);
-    expect(layer?.style.width).toBe("40px");
+    expect(layer?.style.left).toBe("20px");
+    expect(layer?.style.top).toBe("-10px");
+    expect(layer?.style.width).toBe("36px");
     expect(logo.style.position).toBe("");
   });
 
-  it("takes the width, the offsets, the tilt and the z-index from the options", () => {
+  it("sizes the hat from the shorter side, not from the text beside the logo", () => {
+    document.body.innerHTML = '<a data-xmas-hat>xmas-kit</a>';
+    stubRect(document.querySelector("a") as HTMLElement, { width: 110, height: 28 });
+
+    mountHat();
+
+    expect(layerOf()?.style.width).toBe("25px");
+    expect(layerOf()?.classList.contains(HAT_SMALL_CLASS)).toBe(true);
+  });
+
+  it("takes the scale, the offsets, the tilt and the z-index from the options", () => {
     document.body.innerHTML = '<div class="brand" data-xmas-hat></div>';
     const brand = document.querySelector(".brand") as HTMLElement;
     stubRect(brand, { width: 200, height: 40 });
 
-    mountHat({ target: ".brand", width: 0.8, offsetX: 6, offsetY: -4, rotate: 8, zIndex: 11 });
+    mountHat({ target: ".brand", scale: 2, offsetX: 6, offsetY: -4, rotate: 8, zIndex: 11 });
 
     const layer = layerOf();
     expect(layer?.parentElement).toBe(brand);
-    expect(layer?.style.width).toBe("120px");
-    expect(layer?.style.left).toBe("6px");
-    expect(layer?.style.top).toBe(`${liftOf(120) - 4}px`);
+    expect(layer?.style.width).toBe("80px");
+    expect(layer?.style.height).toBe("70px");
+    expect(layer?.style.left).toBe("-17px");
+    expect(layer?.style.top).toBe("-60px");
     expect(layer?.style.transform).toBe("rotate(8deg)");
     expect(layer?.style.zIndex).toBe("11");
+  });
+
+  it("mirrors the hat onto the top right corner", () => {
+    document.body.innerHTML = '<div data-xmas-hat></div>';
+    stubRect(document.querySelector("[data-xmas-hat]") as HTMLElement, { width: 200, height: 40 });
+
+    mountHat({ corner: "top-right" });
+
+    const layer = layerOf();
+    expect(layer?.style.left).toBe("168px");
+    expect(layer?.style.top).toBe("-22px");
+    expect(layer?.style.transform).toBe(`rotate(${-DEFAULT_HAT_ROTATE}deg)`);
+    expect(layer?.style.transformOrigin).toBe("56.25% 89.29%");
+    expect(layer?.querySelector("g")?.getAttribute("transform")).toBe("matrix(-1 0 0 1 64 0)");
   });
 
   it("keeps the hat at a usable size", () => {
     document.body.innerHTML = '<div data-xmas-hat></div>';
     stubRect(document.querySelector("[data-xmas-hat]") as HTMLElement, { width: 10 });
     mountHat();
-    expect(layerOf()?.style.width).toBe("14px");
+    expect(layerOf()?.style.width).toBe(`${MIN_HAT_WIDTH}px`);
     mounted[0]?.unmount();
 
     stubRect(document.querySelector("[data-xmas-hat]") as HTMLElement, { width: 4000 });
-    mountHat({ width: 1 });
-    expect(layerOf()?.style.width).toBe("120px");
+    mountHat({ scale: 1 });
+    expect(layerOf()?.style.width).toBe(`${MAX_HAT_WIDTH}px`);
   });
 
   it("hats every marked target once", () => {
@@ -160,14 +209,14 @@ describe("hat decoration", () => {
     const brand = document.querySelector("[data-xmas-hat]") as HTMLElement;
     stubRect(brand, { width: 100 });
     mountHat();
-    expect(layerOf()?.style.width).toBe("50px");
+    expect(layerOf()?.style.width).toBe("90px");
 
     stubRect(brand, { width: 240 });
     resize.trigger(brand);
     frames.next(0);
 
     expect(layerOf()?.style.width).toBe("120px");
-    expect(layerOf()?.style.top).toBe(`${liftOf(120)}px`);
+    expect(layerOf()?.style.top).toBe("-55px");
   });
 
   it("picks up targets added after mounting", async () => {

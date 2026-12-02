@@ -28,7 +28,7 @@
         align-items: center;
         justify-content: space-between;
         gap: 24px;
-        padding: 20px clamp(16px, 5vw, 56px);
+        padding: 28px clamp(16px, 5vw, 56px) 20px;
         border-bottom: 1px solid var(--line);
         backdrop-filter: blur(6px);
       }
@@ -65,7 +65,7 @@
       }
       .hero {
         max-width: 620px;
-        margin-bottom: clamp(32px, 5vw, 56px);
+        margin-bottom: 112px;
       }
       .eyebrow {
         display: inline-block;
@@ -142,6 +142,9 @@
         .panel--pill {
           grid-column: span 12;
         }
+        .panel[data-xmas-tree] {
+          margin-top: 64px;
+        }
         nav ul {
           gap: 14px;
         }
@@ -150,7 +153,7 @@
   </head>
   <body>
     <header>
-      <a class="brand" href="#" data-xmas-hat>
+      <a class="brand" href="#">
         <img src="/demo/logo.svg" alt="" width="28" height="28" data-xmas-hat />
         <span>xmas-kit</span>
       </a>
@@ -167,8 +170,8 @@
         <span class="eyebrow">Slices 1 to 3</span>
         <h1>A page that dresses itself for December.</h1>
         <p class="lede">
-          Snow, caps on every panel, a garland under the header, a tree in the corner and a hat on
-          the logo. A button and a preference, and the whole kit switches off.
+          Snow, caps on every panel, a garland under the header, a tree planted on a panel and a
+          hat on the logo. A button and a preference, and the whole kit switches off.
         </p>
       </div>
       <section class="panels" aria-label="Panels">
@@ -176,7 +179,7 @@
           <h2>Wide panel</h2>
           <p>Ten pixel radius, the shape most card layouts already have.</p>
         </article>
-        <article class="panel panel--tall" id="caps" data-xmas-cap>
+        <article class="panel panel--tall" id="caps" data-xmas-cap data-xmas-tree>
           <h2>Tall panel</h2>
           <p>Twenty-eight pixel radius, tall enough to catch a snow cap.</p>
         </article>

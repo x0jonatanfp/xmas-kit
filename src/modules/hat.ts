@@ -1,28 +1,42 @@
-import {
-  positionRelative,
-  type InlinePosition,
-  type StyledElement,
-} from "../element-layer";
+import { createAnchoredLayers, placeLayer, type AnchoredLayer } from "../anchored-layers";
+import type { StyledElement } from "../element-layer";
 import { LAYER_ORDER } from "../layers";
-import { createSiblingLayer, type SiblingLayer } from "../sibling-layer";
 import {
+  DEFAULT_HAT_BODY_COLOR,
+  DEFAULT_HAT_TRIM_COLOR,
+  HAT_ANCHOR,
   HAT_ASPECT,
-  HAT_BODY_COLOR,
   HAT_BODY_PATH,
+  HAT_BRIM_LIGHT_PATH,
+  HAT_BRIM_LIGHT_WIDTH,
   HAT_BRIM_PATH,
-  HAT_FOLD_COLOR,
+  HAT_BRIM_WIDTH,
+  HAT_FOLD_OPACITY,
   HAT_FOLD_PATH,
   HAT_POMPOM,
-  HAT_TRIM_COLOR,
+  HAT_POMPOM_LIGHT,
+  HAT_SHADOW_COLOR,
+  HAT_TRIM_SHADOW_OPACITY,
   HAT_VIEWBOX,
+  HAT_VIEWBOX_HEIGHT,
+  HAT_VIEWBOX_WIDTH,
 } from "../svg/hat";
+
+export type HatCorner = "top-left" | "top-right";
+
+export interface HatColors {
+  body?: string;
+  trim?: string;
+}
 
 export interface HatOptions {
   target?: string;
-  width?: number;
+  scale?: number;
+  corner?: HatCorner;
   offsetX?: number;
   offsetY?: number;
   rotate?: number;
+  colors?: HatColors;
   zIndex?: number;
 }
 
@@ -32,211 +46,135 @@ export interface HatDecoration {
 }
 
 export const DEFAULT_HAT_SELECTOR = "[data-xmas-hat]";
-export const DEFAULT_HAT_WIDTH = 0.5;
-export const DEFAULT_HAT_ROTATE = -12;
+export const DEFAULT_HAT_SCALE = 0.9;
+export const DEFAULT_HAT_CORNER: HatCorner = "top-left";
+export const DEFAULT_HAT_ROTATE = -16;
 export const DEFAULT_HAT_Z_INDEX = LAYER_ORDER.hat;
 export const HAT_LAYER_CLASS = "xmas-hat-layer";
+export const HAT_SMALL_CLASS = "xmas-hat--small";
+export const HAT_FOLD_CLASS = "xmas-hat-fold";
+export const MIN_HAT_WIDTH = 18;
+export const MAX_HAT_WIDTH = 120;
+export const HAT_SMALL_WIDTH = 32;
+export const HAT_CORNER_X = 0.3;
+export const HAT_CORNER_Y = 0.16;
 
 const SVG_NAMESPACE = "http://www.w3.org/2000/svg";
 const REPLACED_SELECTOR = "img, svg, video, canvas, picture, input";
-const MIN_HAT_WIDTH = 14;
-const MAX_HAT_WIDTH = 120;
-const HAT_SINK = 0.82;
-const TILT_ORIGIN = "50% 100%";
+const MIRROR = `matrix(-1 0 0 1 ${HAT_VIEWBOX_WIDTH} 0)`;
 
-interface Hat {
-  element: StyledElement;
-  layer: HTMLDivElement;
-  sibling: SiblingLayer | null;
-  placement: InlinePosition | null;
-  container: Element | null;
+function svgNode<K extends keyof SVGElementTagNameMap>(
+  tag: K,
+  attributes: Record<string, string | number>,
+): SVGElementTagNameMap[K] {
+  const node = document.createElementNS(SVG_NAMESPACE, tag);
+  for (const [name, value] of Object.entries(attributes)) {
+    node.setAttribute(name, String(value));
+  }
+  return node;
 }
 
-function buildHat(): SVGSVGElement {
-  const svg = document.createElementNS(SVG_NAMESPACE, "svg");
-  svg.setAttribute("viewBox", HAT_VIEWBOX);
-  svg.setAttribute("aria-hidden", "true");
-  svg.setAttribute("focusable", "false");
-  const body = document.createElementNS(SVG_NAMESPACE, "path");
-  body.setAttribute("d", HAT_BODY_PATH);
-  body.setAttribute("fill", HAT_BODY_COLOR);
-  const fold = document.createElementNS(SVG_NAMESPACE, "path");
-  fold.setAttribute("d", HAT_FOLD_PATH);
-  fold.setAttribute("fill", HAT_FOLD_COLOR);
-  const brim = document.createElementNS(SVG_NAMESPACE, "path");
-  brim.setAttribute("d", HAT_BRIM_PATH);
-  brim.setAttribute("fill", HAT_TRIM_COLOR);
-  const pompom = document.createElementNS(SVG_NAMESPACE, "circle");
-  pompom.setAttribute("cx", String(HAT_POMPOM.cx));
-  pompom.setAttribute("cy", String(HAT_POMPOM.cy));
-  pompom.setAttribute("r", String(HAT_POMPOM.r));
-  pompom.setAttribute("fill", HAT_TRIM_COLOR);
-  svg.append(body, fold, brim, pompom);
+function brim(d: string, color: string, width: number, opacity?: number): SVGPathElement {
+  const node = svgNode("path", {
+    d,
+    fill: "none",
+    stroke: color,
+    "stroke-width": width,
+    "stroke-linecap": "round",
+  });
+  if (opacity !== undefined) {
+    node.setAttribute("opacity", String(opacity));
+  }
+  return node;
+}
+
+function buildHat(corner: HatCorner, body: string, trim: string): SVGSVGElement {
+  const svg = svgNode("svg", { viewBox: HAT_VIEWBOX, "aria-hidden": "true", focusable: "false" });
+  const group = svgNode("g", {});
+  if (corner === "top-right") {
+    group.setAttribute("transform", MIRROR);
+  }
+  const fold = svgNode("path", {
+    d: HAT_FOLD_PATH,
+    fill: HAT_SHADOW_COLOR,
+    opacity: HAT_FOLD_OPACITY,
+    class: HAT_FOLD_CLASS,
+  });
+  group.append(
+    svgNode("path", { d: HAT_BODY_PATH, fill: body }),
+    fold,
+    brim(HAT_BRIM_PATH, trim, HAT_BRIM_WIDTH),
+    brim(HAT_BRIM_PATH, HAT_SHADOW_COLOR, HAT_BRIM_WIDTH, HAT_TRIM_SHADOW_OPACITY),
+    brim(HAT_BRIM_LIGHT_PATH, trim, HAT_BRIM_LIGHT_WIDTH),
+    svgNode("circle", { ...HAT_POMPOM, fill: trim }),
+    svgNode("circle", { ...HAT_POMPOM, fill: HAT_SHADOW_COLOR, opacity: HAT_TRIM_SHADOW_OPACITY }),
+    svgNode("circle", { ...HAT_POMPOM_LIGHT, fill: trim }),
+  );
+  svg.append(group);
   return svg;
+}
+
+function percent(value: number, total: number): string {
+  return `${Math.round((value / total) * 10000) / 100}%`;
+}
+
+interface Box {
+  width: number;
+  side: number;
+}
+
+function measure(element: StyledElement): Box {
+  const rect = element.getBoundingClientRect();
+  const width = element.clientWidth || rect.width;
+  const height = element.clientHeight || rect.height;
+  const side = height > 0 && width > 0 ? Math.min(width, height) : Math.max(width, height);
+  return { width, side };
+}
+
+export function hatWidth(side: number, scale: number): number {
+  return Math.min(MAX_HAT_WIDTH, Math.max(MIN_HAT_WIDTH, Math.round(side * scale)));
 }
 
 export function createHatDecoration(options: HatOptions = {}): HatDecoration {
   const selector = options.target?.trim() || DEFAULT_HAT_SELECTOR;
-  const widthRatio = options.width ?? DEFAULT_HAT_WIDTH;
+  const scale = options.scale ?? DEFAULT_HAT_SCALE;
+  const corner = options.corner ?? DEFAULT_HAT_CORNER;
   const offsetX = options.offsetX ?? 0;
   const offsetY = options.offsetY ?? 0;
-  const rotate = options.rotate ?? DEFAULT_HAT_ROTATE;
+  const mirrored = corner === "top-right";
+  const rotate = (options.rotate ?? DEFAULT_HAT_ROTATE) * (mirrored ? -1 : 1);
+  const body = options.colors?.body ?? DEFAULT_HAT_BODY_COLOR;
+  const trim = options.colors?.trim ?? DEFAULT_HAT_TRIM_COLOR;
   const zIndex = options.zIndex ?? DEFAULT_HAT_Z_INDEX;
+  const anchorX = mirrored ? HAT_VIEWBOX_WIDTH - HAT_ANCHOR.x : HAT_ANCHOR.x;
+  const origin = `${percent(anchorX, HAT_VIEWBOX_WIDTH)} ${percent(HAT_ANCHOR.y, HAT_VIEWBOX_HEIGHT)}`;
 
-  const hats = new Map<Element, Hat>();
-  let resizeObserver: ResizeObserver | null = null;
-  let mutationObserver: MutationObserver | null = null;
-  let frameId: number | null = null;
-  let mounted = false;
-
-  const releaseContainer = (hat: Hat) => {
-    const container = hat.container;
-    if (!container) {
-      return;
-    }
-    hat.container = null;
-    if ([...hats.values()].some((other) => other.container === container)) {
-      return;
-    }
-    resizeObserver?.unobserve(container);
-  };
-
-  const watchContainer = (hat: Hat) => {
-    const container = hat.sibling ? hat.layer.offsetParent : null;
-    if (container === hat.container) {
-      return;
-    }
-    releaseContainer(hat);
-    hat.container = container;
-    if (container) {
-      resizeObserver?.observe(container);
-    }
-  };
-
-  const hatWidth = (element: StyledElement) => {
-    const elementWidth = element.clientWidth || element.getBoundingClientRect().width;
-    return Math.min(MAX_HAT_WIDTH, Math.max(MIN_HAT_WIDTH, Math.round(elementWidth * widthRatio)));
-  };
-
-  const draw = (hat: Hat) => {
-    const width = hatWidth(hat.element);
+  const place = (entry: AnchoredLayer) => {
+    const { element, layer } = entry;
+    const { width: elementWidth, side } = measure(element);
+    const width = hatWidth(side, scale);
     const height = Math.round(width * HAT_ASPECT);
-    const lift = Math.round(-(height * HAT_SINK) + offsetY);
-    hat.layer.style.width = `${width}px`;
-    hat.layer.style.height = `${height}px`;
-    hat.layer.style.transformOrigin = TILT_ORIGIN;
-    hat.layer.style.transform = `rotate(${rotate}deg)`;
-    if (hat.sibling) {
-      hat.sibling.place({ x: offsetX, y: lift, width });
-    } else {
-      hat.layer.style.left = `${offsetX}px`;
-      hat.layer.style.top = `${lift}px`;
-    }
-    watchContainer(hat);
+    const cornerX = mirrored ? elementWidth - side * HAT_CORNER_X : side * HAT_CORNER_X;
+    const x = Math.round(cornerX - (width * anchorX) / HAT_VIEWBOX_WIDTH + offsetX);
+    const y = Math.round(side * HAT_CORNER_Y - (height * HAT_ANCHOR.y) / HAT_VIEWBOX_HEIGHT + offsetY);
+    layer.style.height = `${height}px`;
+    layer.style.transformOrigin = origin;
+    layer.style.transform = `rotate(${rotate}deg)`;
+    layer.classList.toggle(HAT_SMALL_CLASS, width < HAT_SMALL_WIDTH);
+    placeLayer(entry, x, y, width);
   };
 
-  const decorate = (element: StyledElement) => {
-    const layer = document.createElement("div");
-    layer.className = HAT_LAYER_CLASS;
-    layer.setAttribute("aria-hidden", "true");
-    layer.style.zIndex = String(zIndex);
-    layer.append(buildHat());
-
-    const replaced = element.matches(REPLACED_SELECTOR);
-    const sibling = replaced ? createSiblingLayer(element, layer, { after: true }) : null;
-    let placement: InlinePosition | null = null;
-    if (!sibling) {
-      placement = positionRelative(element);
-      layer.style.position = "absolute";
-      element.append(layer);
-    }
-
-    const hat: Hat = { element, layer, sibling, placement, container: null };
-    hats.set(element, hat);
-    resizeObserver?.observe(element);
-    draw(hat);
-  };
-
-  const remove = (hat: Hat) => {
-    hats.delete(hat.element);
-    resizeObserver?.unobserve(hat.element);
-    releaseContainer(hat);
-    if (hat.sibling) {
-      hat.sibling.remove();
-    } else {
-      hat.layer.remove();
-    }
-    hat.placement?.restore();
-  };
-
-  const sync = () => {
-    const elements = Array.from(document.querySelectorAll<StyledElement>(selector));
-    for (const element of elements) {
-      if (!hats.has(element)) {
-        decorate(element);
-      }
-    }
-    for (const hat of [...hats.values()]) {
-      if (!elements.includes(hat.element)) {
-        remove(hat);
-        continue;
-      }
-      draw(hat);
-    }
-  };
-
-  const tick = () => {
-    frameId = null;
-    sync();
-  };
-
-  const schedule = () => {
-    if (!mounted || frameId !== null) {
-      return;
-    }
-    frameId = requestAnimationFrame(tick);
-  };
-
-  return {
-    mount() {
-      if (mounted) {
-        return;
-      }
-      mounted = true;
-      if (typeof ResizeObserver === "function") {
-        resizeObserver = new ResizeObserver(() => schedule());
-      }
-      sync();
-      window.addEventListener("resize", schedule);
-      window.addEventListener("load", schedule);
-      if (typeof MutationObserver !== "undefined") {
-        mutationObserver = new MutationObserver(() => schedule());
-        mutationObserver.observe(document.body ?? document.documentElement, {
-          childList: true,
-          subtree: true,
-        });
-      }
+  return createAnchoredLayers({
+    selector,
+    besideTarget: (element) => element.matches(REPLACED_SELECTOR),
+    build: () => {
+      const layer = document.createElement("div");
+      layer.className = HAT_LAYER_CLASS;
+      layer.setAttribute("aria-hidden", "true");
+      layer.style.zIndex = String(zIndex);
+      layer.append(buildHat(corner, body, trim));
+      return layer;
     },
-
-    unmount() {
-      if (!mounted) {
-        return;
-      }
-      mounted = false;
-      window.removeEventListener("resize", schedule);
-      window.removeEventListener("load", schedule);
-      if (frameId !== null) {
-        cancelAnimationFrame(frameId);
-        frameId = null;
-      }
-      resizeObserver?.disconnect();
-      resizeObserver = null;
-      mutationObserver?.disconnect();
-      mutationObserver = null;
-      for (const hat of [...hats.values()]) {
-        remove(hat);
-      }
-      hats.clear();
-    },
-  };
+    place,
+  });
 }

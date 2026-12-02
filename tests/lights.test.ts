@@ -1,7 +1,10 @@
 import { lightsLayout } from "../src/lights-layout";
 import {
+  DEFAULT_LIGHTS_COLORS,
+  DEFAULT_LIGHTS_WIRE_COLOR,
   DEFAULT_LIGHTS_Z_INDEX,
   LIGHTS_BULB_CLASS,
+  LIGHTS_HALO_CLASS,
   LIGHTS_LAYER_CLASS,
   LIGHTS_STILL_CLASS,
   createLightsDecoration,
@@ -23,6 +26,12 @@ const layerOf = () => document.querySelector(`.${LIGHTS_LAYER_CLASS}`) as HTMLEl
 
 const bulbsOf = () =>
   Array.from(document.querySelectorAll(`.${LIGHTS_BULB_CLASS}`)) as SVGGElement[];
+
+const rgbOf = (hex: string) => {
+  const probe = document.createElement("i");
+  probe.style.color = hex;
+  return probe.style.color;
+};
 
 const setViewport = (width: number) => {
   Object.defineProperty(window, "innerWidth", { configurable: true, value: width });
@@ -86,8 +95,33 @@ describe("lights decoration", () => {
     expect(bulb?.getAttribute("transform")).toBe(
       `translate(18 ${lightsLayout(1024, DEFAULT_SPACING).bulbs[0]?.y})`,
     );
-    expect(bulb?.children).toHaveLength(3);
-    expect(bulb?.children[1]?.getAttribute("fill")).toBe("currentColor");
+    expect(bulb?.children).toHaveLength(5);
+    expect(bulb?.children[2]?.getAttribute("fill")).toBe("currentColor");
+  });
+
+  it("lets every bulb glow in its own colour", () => {
+    mountLights();
+
+    const bulb = bulbsOf()[0];
+    const halo = bulb?.querySelector(`.${LIGHTS_HALO_CLASS}`);
+    expect(bulb?.firstElementChild).toBe(halo);
+    expect(bulb?.style.color).toBe(rgbOf(DEFAULT_LIGHTS_COLORS[0]));
+    const rings = Array.from(halo?.querySelectorAll("circle") ?? []);
+    expect(rings).toHaveLength(2);
+    expect(rings.every((ring) => ring.getAttribute("fill") === "currentColor")).toBe(true);
+    expect(rings.map((ring) => Number(ring.getAttribute("opacity")))).toEqual([0.16, 0.3]);
+    expect(bulb?.children[3]?.getAttribute("fill")).toBe("#ffffff");
+  });
+
+  it("strings the wire in the default colour or the one it is given", () => {
+    mountLights();
+    expect(layerOf()?.querySelector("path")?.getAttribute("stroke")).toBe(
+      DEFAULT_LIGHTS_WIRE_COLOR,
+    );
+    mounted[0]?.unmount();
+
+    mountLights({ wireColor: "#223344" });
+    expect(layerOf()?.querySelector("path")?.getAttribute("stroke")).toBe("#223344");
   });
 
   it("mixes the palette and staggers the twinkle", () => {

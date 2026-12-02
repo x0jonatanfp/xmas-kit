@@ -1,4 +1,5 @@
 import { DEFAULT_TOGGLE_LABEL, createToggleDecoration } from "../src/modules/toggle";
+import { SNOWFLAKE_PATH } from "../src/svg/snowflake";
 
 afterEach(() => {
   document.body.innerHTML = "";
@@ -18,6 +19,20 @@ describe("toggle decoration", () => {
     expect(button?.className).toBe("xmas-toggle xmas-toggle--left");
     expect(button?.style.zIndex).toBe("12");
     expect(button?.querySelector("svg")?.getAttribute("aria-hidden")).toBe("true");
+  });
+
+  it("draws the snowflake as one pixel-aligned stroke", () => {
+    const toggle = createToggleDecoration({}, vi.fn());
+
+    toggle.mount();
+
+    const svg = document.querySelector("button svg");
+    expect(svg?.getAttribute("viewBox")).toBe("0 0 24 24");
+    expect(svg?.getAttribute("width")).toBe("24");
+    expect(svg?.getAttribute("height")).toBe("24");
+    expect(svg?.querySelectorAll("path")).toHaveLength(1);
+    expect(svg?.querySelector("path")?.getAttribute("d")).toBe(SNOWFLAKE_PATH);
+    expect(svg?.querySelectorAll("circle")).toHaveLength(0);
   });
 
   it("sits in the right corner when asked", () => {
