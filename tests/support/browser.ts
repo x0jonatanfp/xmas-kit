@@ -114,6 +114,70 @@ export function stubResizeObserver(): ResizeDriver {
   };
 }
 
+export interface RectInit {
+  left?: number;
+  top?: number;
+  width?: number;
+  height?: number;
+}
+
+export function stubRect(element: Element, rect: RectInit): void {
+  const left = rect.left ?? 0;
+  const top = rect.top ?? 0;
+  const width = rect.width ?? 0;
+  const height = rect.height ?? 0;
+  const box = {
+    left,
+    top,
+    width,
+    height,
+    x: left,
+    y: top,
+    right: left + width,
+    bottom: top + height,
+    toJSON: () => box,
+  } as DOMRect;
+  Object.defineProperty(element, "getBoundingClientRect", {
+    configurable: true,
+    value: () => box,
+  });
+}
+
+export interface ContainerInit {
+  clientLeft?: number;
+  clientTop?: number;
+  scrollLeft?: number;
+  scrollTop?: number;
+}
+
+export function stubContainer(element: Element, container: ContainerInit): void {
+  const values = {
+    clientLeft: container.clientLeft ?? 0,
+    clientTop: container.clientTop ?? 0,
+    scrollLeft: container.scrollLeft ?? 0,
+    scrollTop: container.scrollTop ?? 0,
+  };
+  for (const [key, value] of Object.entries(values)) {
+    Object.defineProperty(element, key, { configurable: true, value });
+  }
+}
+
+export function stubOffsetParent(): void {
+  Object.defineProperty(HTMLElement.prototype, "offsetParent", {
+    configurable: true,
+    get(this: HTMLElement) {
+      return this.parentElement;
+    },
+  });
+}
+
+export function restoreOffsetParent(): void {
+  Object.defineProperty(HTMLElement.prototype, "offsetParent", {
+    configurable: true,
+    get: () => null,
+  });
+}
+
 export interface MotionControl {
   setReduced(value: boolean): void;
 }

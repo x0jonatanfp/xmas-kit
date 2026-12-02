@@ -8,6 +8,7 @@ import {
   capSeed,
   defaultCapDepth,
 } from "../caps-profile";
+import { createSiblingLayer, type SiblingLayer } from "../sibling-layer";
 
 export interface CapsOptions {
   selector?: string;
@@ -40,6 +41,8 @@ interface Cap {
   element: StyledElement;
   index: number;
   layer: HTMLDivElement;
+  sibling: SiblingLayer | null;
+  container: Element | null;
   svg: SVGSVGElement;
   gradient: SVGLinearGradientElement;
   mound: SVGPathElement;
@@ -55,6 +58,10 @@ function nextGradientId(): string {
 
 function measureWidth(element: Element): number {
   return Math.max(0, element.clientWidth || Math.round(element.getBoundingClientRect().width));
+}
+
+function boxWidth(element: Element): number {
+  return Math.max(0, Math.round(element.getBoundingClientRect().width));
 }
 
 function clipsContent(style: CSSStyleDeclaration): boolean {
@@ -115,36 +122,62 @@ export function createCapsDecoration(options: CapsOptions = {}): CapsDecoration 
   let sequence = 0;
   let mounted = false;
 
+  const releaseContainer = (cap: Cap) => {
+    const container = cap.container;
+    if (!container) {
+      return;
+    }
+    cap.container = null;
+    if ([...caps.values()].some((other) => other.container === container)) {
+      return;
+    }
+    resizeObserver?.unobserve(container);
+  };
+
+  const watchContainer = (cap: Cap) => {
+    const container = cap.sibling ? cap.layer.offsetParent : null;
+    if (container === cap.container) {
+      return;
+    }
+    releaseContainer(cap);
+    cap.container = container;
+    if (container) {
+      resizeObserver?.observe(container);
+    }
+  };
+
   const draw = (cap: Cap) => {
-    const width = measureWidth(cap.element);
     const style = getComputedStyle(cap.element);
+    const width = cap.sibling ? boxWidth(cap.element) : measureWidth(cap.element);
     const depth = Math.max(0, fixedDepth ?? defaultCapDepth(width));
-    const clipping = clipsContent(style);
     const radii: [number, number] = [
       radiusPixels(style.borderTopLeftRadius, width),
       radiusPixels(style.borderTopRightRadius, width),
     ];
-    const corniceTop = clipping ? 0 : depth;
-    const corniceThickness = clipping ? depth / 2 : CORNICE_THICKNESS;
-    const layerHeight = corniceTop + corniceThickness + DRIP_BAND;
-    const dripTop = corniceTop + corniceThickness;
+    const layerHeight = depth + CORNICE_THICKNESS + DRIP_BAND;
+    const dripTop = depth + CORNICE_THICKNESS;
     const seed = capSeed(cap.index, width);
+    const lift = -(depth + borderTopWidth(style));
 
-    cap.layer.style.top = clipping ? "0px" : `${-(depth + borderTopWidth(style))}px`;
     cap.layer.style.height = `${layerHeight}px`;
     cap.layer.style.zIndex = String(zIndex);
-    cap.layer.style.transformOrigin = `50% ${corniceTop}px`;
+    cap.layer.style.transformOrigin = `50% ${depth}px`;
+    if (cap.sibling) {
+      cap.sibling.place({ y: lift });
+    } else {
+      cap.layer.style.top = `${lift}px`;
+    }
     cap.svg.setAttribute("viewBox", `0 0 ${Math.max(width, 1)} ${Math.max(layerHeight, 1)}`);
     cap.gradient.setAttribute("y2", String(Math.max(layerHeight, 1)));
-
-    cap.mound.setAttribute("d", clipping ? "" : capPath(capProfile(width, depth, seed, radii), depth));
-    cap.cornice.setAttribute("d", capCornicePath(width, radii, corniceTop, corniceThickness));
+    cap.mound.setAttribute("d", capPath(capProfile(width, depth, seed, radii), depth));
+    cap.cornice.setAttribute("d", capCornicePath(width, radii, depth, CORNICE_THICKNESS));
     cap.drips.setAttribute(
       "d",
       capDrips(width, seed, radii)
         .map((drip) => capDripPath(drip, dripTop))
         .join(" "),
     );
+    watchContainer(cap);
   };
 
   const decorate = (element: StyledElement) => {
@@ -170,17 +203,24 @@ export function createCapsDecoration(options: CapsOptions = {}): CapsDecoration 
     svg.append(defs, mound, cornice, drips);
     layer.append(svg);
 
-    const computed = getComputedStyle(element).position;
-    const position = computed === "" || computed === "static" ? element.style.position : null;
-    if (position !== null) {
-      element.style.position = "relative";
+    const computed = getComputedStyle(element);
+    const sibling = clipsContent(computed) ? createSiblingLayer(element, layer) : null;
+    let position: string | null = null;
+    if (!sibling) {
+      position =
+        computed.position === "" || computed.position === "static" ? element.style.position : null;
+      if (position !== null) {
+        element.style.position = "relative";
+      }
+      element.append(layer);
     }
-    element.append(layer);
 
     const cap: Cap = {
       element,
       index: sequence,
       layer,
+      sibling,
+      container: null,
       svg,
       gradient,
       mound,
@@ -197,7 +237,12 @@ export function createCapsDecoration(options: CapsOptions = {}): CapsDecoration 
   const remove = (cap: Cap) => {
     caps.delete(cap.element);
     resizeObserver?.unobserve(cap.element);
-    cap.layer.remove();
+    releaseContainer(cap);
+    if (cap.sibling) {
+      cap.sibling.remove();
+    } else {
+      cap.layer.remove();
+    }
     if (cap.position === null) {
       return;
     }
@@ -245,6 +290,8 @@ export function createCapsDecoration(options: CapsOptions = {}): CapsDecoration 
         resizeObserver = new ResizeObserver(() => schedule());
       }
       sync();
+      window.addEventListener("resize", schedule);
+      window.addEventListener("load", schedule);
       if (typeof MutationObserver !== "undefined") {
         mutationObserver = new MutationObserver(() => schedule());
         mutationObserver.observe(document.body ?? document.documentElement, {
@@ -259,6 +306,8 @@ export function createCapsDecoration(options: CapsOptions = {}): CapsDecoration 
         return;
       }
       mounted = false;
+      window.removeEventListener("resize", schedule);
+      window.removeEventListener("load", schedule);
       if (frameId !== null) {
         cancelAnimationFrame(frameId);
         frameId = null;

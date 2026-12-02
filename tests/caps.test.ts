@@ -5,7 +5,11 @@ import {
   type CapsOptions,
 } from "../src/modules/caps";
 import {
+  restoreOffsetParent,
+  stubContainer,
   stubFrames,
+  stubOffsetParent,
+  stubRect,
   stubResizeObserver,
   type FrameDriver,
   type ResizeDriver,
@@ -69,6 +73,7 @@ describe("caps decoration", () => {
     for (const decoration of mounted) {
       decoration.unmount();
     }
+    restoreOffsetParent();
     vi.unstubAllGlobals();
     vi.restoreAllMocks();
     document.body.innerHTML = "";
@@ -121,20 +126,123 @@ describe("caps decoration", () => {
     );
   });
 
-  it("keeps a clipped element with a half-depth cornice inside", () => {
-    document.body.innerHTML = '<div data-xmas-cap style="overflow: hidden"></div>';
-    setWidth(marked(), 300);
+  it("puts the same snow above an element that clips its content", () => {
+    document.body.innerHTML =
+      '<div id="board"><div data-xmas-cap style="overflow: hidden; border-top-width: 3px"></div></div>';
+    stubOffsetParent();
+    const board = document.getElementById("board") as HTMLElement;
+    const panel = marked();
+    stubRect(board, { left: 10, top: 20, width: 600, height: 400 });
+    stubContainer(board, { clientLeft: 2, clientTop: 4, scrollLeft: 5, scrollTop: 7 });
+    stubRect(panel, { left: 40, top: 100, width: 300, height: 120 });
 
     mountCaps({ depth: 15 });
 
-    const layer = layerOf(marked());
-    expect(layer?.style.top).toBe("0px");
-    expect(layer?.style.height).toBe(`${15 / 2 + DRIP_BAND}px`);
-    expect(layer?.style.transformOrigin).toBe("50% 0px");
-    expect(partOf(marked(), "mound")?.getAttribute("d")).toBe("");
-    const ys = ysOf(marked(), "cornice");
-    expect(Math.min(...ys)).toBe(0);
-    expect(Math.max(...ys)).toBeCloseTo(7.5, 6);
+    const layer = panel.previousElementSibling as HTMLElement;
+    expect(layer.className).toBe(CAP_LAYER_CLASS);
+    expect(panel.querySelector(`.${CAP_LAYER_CLASS}`)).toBeNull();
+    expect(panel.style.position).toBe("");
+    expect(layer.style.position).toBe("absolute");
+    expect(layer.style.left).toBe("33px");
+    expect(layer.style.top).toBe("65px");
+    expect(layer.style.width).toBe("300px");
+    expect(layer.style.height).toBe(`${15 + CORNICE_THICKNESS + DRIP_BAND}px`);
+    expect(layer.style.transformOrigin).toBe("50% 15px");
+    expect(partOf(layer, "mound")?.getAttribute("d")?.startsWith("M ")).toBe(true);
+    const ys = ysOf(layer, "cornice");
+    expect(Math.min(...ys)).toBe(15);
+    expect(Math.max(...ys)).toBeCloseTo(15 + CORNICE_THICKNESS, 6);
+  });
+
+  it("keeps the snow of a fixed clipped element fixed too", () => {
+    document.body.innerHTML =
+      '<div data-xmas-cap style="position: fixed; overflow: hidden"></div>';
+    const panel = marked();
+    stubRect(panel, { left: 80, top: 40, width: 180, height: 60 });
+
+    mountCaps({ depth: 10 });
+
+    const layer = panel.previousElementSibling as HTMLElement;
+    expect(layer.style.position).toBe("fixed");
+    expect(layer.style.left).toBe("80px");
+    expect(layer.style.top).toBe("30px");
+    expect(panel.style.position).toBe("fixed");
+  });
+
+  it("hides the snow of a clipped element while it has no width and brings it back", () => {
+    document.body.innerHTML = '<div data-xmas-cap style="overflow: hidden"></div>';
+    const panel = marked();
+    stubRect(panel, { width: 0, height: 0 });
+
+    mountCaps({ depth: 10 });
+
+    const layer = panel.previousElementSibling as HTMLElement;
+    expect(layer.hidden).toBe(true);
+
+    stubRect(panel, { width: 260, height: 90 });
+    resize.trigger(panel);
+    frames.next(0);
+
+    expect(layer.hidden).toBe(false);
+    expect(layer.style.width).toBe("260px");
+  });
+
+  it("moves the sibling snow with the panel", () => {
+    document.body.innerHTML =
+      '<div id="board"><div data-xmas-cap style="overflow: hidden"></div></div>';
+    stubOffsetParent();
+    const board = document.getElementById("board") as HTMLElement;
+    const panel = marked();
+    stubRect(board, { width: 600, height: 400 });
+    stubRect(panel, { left: 20, top: 60, width: 300, height: 100 });
+
+    mountCaps({ depth: 12 });
+
+    const layer = panel.previousElementSibling as HTMLElement;
+    expect(layer.style.left).toBe("20px");
+
+    stubRect(panel, { left: 60, top: 60, width: 300, height: 100 });
+    window.dispatchEvent(new Event("resize"));
+    frames.next(0);
+
+    expect(layer.style.left).toBe("60px");
+    expect(layer.style.top).toBe("48px");
+  });
+
+  it("keeps watching a container that other clipped panels still use", async () => {
+    document.body.innerHTML =
+      '<div id="board"><div data-xmas-cap style="overflow: hidden"></div><div data-xmas-cap style="overflow: hidden"></div></div>';
+    stubOffsetParent();
+    const board = document.getElementById("board") as HTMLElement;
+    stubRect(board, { width: 600, height: 400 });
+    const panels = Array.from(document.querySelectorAll("[data-xmas-cap]")) as HTMLElement[];
+    for (const panel of panels) {
+      stubRect(panel, { width: 300, height: 100 });
+    }
+
+    mountCaps({ depth: 10 });
+    expect(resize.observed()).toContain(board);
+
+    panels[0]?.remove();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    frames.next(0);
+
+    expect(resize.observed()).toContain(board);
+    expect(document.querySelectorAll(`.${CAP_LAYER_CLASS}`)).toHaveLength(1);
+  });
+
+  it("leaves a clipped element exactly as it found it", () => {
+    document.body.innerHTML =
+      '<div id="board"><div data-xmas-cap style="overflow: hidden"><span>Body</span></div></div>';
+    const before = document.body.innerHTML;
+    const panel = marked();
+    stubRect(panel, { left: 10, top: 10, width: 240, height: 60 });
+    const decoration = mountCaps();
+
+    expect(panel.previousElementSibling).not.toBeNull();
+    decoration.unmount();
+
+    expect(document.body.innerHTML).toBe(before);
   });
 
   it("takes the selector, depth, colour and z-index from the options", () => {
