@@ -1,4 +1,9 @@
-import { CAP_LAYER_CLASS, createCapsDecoration, type CapsOptions } from "../src/modules/caps";
+import {
+  CAP_LAYER_CLASS,
+  CAP_PART_ATTRIBUTE,
+  createCapsDecoration,
+  type CapsOptions,
+} from "../src/modules/caps";
 import {
   stubFrames,
   stubResizeObserver,
@@ -6,12 +11,38 @@ import {
   type ResizeDriver,
 } from "./support/browser";
 
+const CORNICE_THICKNESS = 2.5;
+const DRIP_BAND = 6;
+
 const setWidth = (element: Element, value: number) => {
   Object.defineProperty(element, "clientWidth", { configurable: true, value });
 };
 
 const layerOf = (element: Element) =>
   element.querySelector(`.${CAP_LAYER_CLASS}`) as HTMLElement | null;
+
+const partOf = (element: Element, part: string) =>
+  element.querySelector(`[${CAP_PART_ATTRIBUTE}="${part}"]`) as SVGPathElement | null;
+
+const anchors = (d: string | null | undefined) =>
+  ((d ?? "").match(/[ML]\s+-?\d+(?:\.\d+)?\s+-?\d+(?:\.\d+)?/g) ?? []).map((command) => {
+    const [x, y] = command.replace(/^[ML]\s+/, "").split(/\s+/).map(Number);
+    return { x: x ?? 0, y: y ?? 0 };
+  });
+
+const ysOf = (element: Element, part: string) =>
+  anchors(partOf(element, part)?.getAttribute("d")).map((anchor) => anchor.y);
+
+const xsOf = (element: Element, part: string) =>
+  anchors(partOf(element, part)?.getAttribute("d")).map((anchor) => anchor.x);
+
+const gradientStops = (element: Element) => {
+  const gradient = layerOf(element)?.querySelector("stop")?.parentElement;
+  return {
+    id: gradient?.getAttribute("id") ?? "",
+    colors: Array.from(gradient?.children ?? []).map((stop) => stop.getAttribute("stop-color")),
+  };
+};
 
 describe("caps decoration", () => {
   let frames: FrameDriver;
@@ -43,7 +74,7 @@ describe("caps decoration", () => {
     document.body.innerHTML = "";
   });
 
-  it("rests a cap layer on the top edge of every marked element", () => {
+  it("lifts the whole cap above the top edge of every marked element", () => {
     document.body.innerHTML =
       '<article data-xmas-cap><p>Body</p></article><div></div>';
     setWidth(marked(), 320);
@@ -53,14 +84,57 @@ describe("caps decoration", () => {
     const layer = layerOf(marked());
     expect(layer).not.toBeNull();
     expect(layer?.getAttribute("aria-hidden")).toBe("true");
-    expect(layer?.style.top).toBe("-4px");
-    expect(layer?.style.height).toBe("12px");
+    expect(layer?.style.top).toBe("-12px");
+    expect(layer?.style.height).toBe(`${12 + CORNICE_THICKNESS + DRIP_BAND}px`);
     expect(layer?.style.zIndex).toBe("1");
-    const path = layer?.querySelector("path");
-    expect(path?.getAttribute("fill")).toBe("#ffffff");
-    expect(path?.getAttribute("d")?.startsWith("M ")).toBe(true);
+    expect(layer?.style.transformOrigin).toBe("50% 12px");
+    expect(partOf(marked(), "mound")?.getAttribute("d")?.startsWith("M ")).toBe(true);
     expect(document.querySelector("div:not([data-xmas-cap])")).not.toBeNull();
     expect(document.body.children[1]?.querySelector(`.${CAP_LAYER_CLASS}`)).toBeNull();
+  });
+
+  it("moves the cap up by the top border width it sits on", () => {
+    document.body.innerHTML =
+      '<div data-xmas-cap></div><div data-xmas-cap style="border-top-width: 3px"></div>';
+    const panels = Array.from(document.querySelectorAll("[data-xmas-cap]")) as HTMLElement[];
+    for (const panel of panels) {
+      setWidth(panel, 260);
+    }
+
+    mountCaps({ depth: 12 });
+
+    expect(layerOf(panels[0] as HTMLElement)?.style.top).toBe("-12px");
+    expect(layerOf(panels[1] as HTMLElement)?.style.top).toBe("-15px");
+  });
+
+  it("hangs a cornice under the border line, inside the element", () => {
+    document.body.innerHTML = '<div data-xmas-cap></div>';
+    setWidth(marked(), 300);
+
+    mountCaps({ depth: 12 });
+
+    const ys = ysOf(marked(), "cornice");
+    expect(Math.min(...ys)).toBe(12);
+    expect(Math.max(...ys)).toBeCloseTo(12 + CORNICE_THICKNESS, 6);
+    expect(Math.max(...ys)).toBeLessThan(
+      Number.parseFloat(layerOf(marked())?.style.height ?? "0"),
+    );
+  });
+
+  it("keeps a clipped element with a half-depth cornice inside", () => {
+    document.body.innerHTML = '<div data-xmas-cap style="overflow: hidden"></div>';
+    setWidth(marked(), 300);
+
+    mountCaps({ depth: 15 });
+
+    const layer = layerOf(marked());
+    expect(layer?.style.top).toBe("0px");
+    expect(layer?.style.height).toBe(`${15 / 2 + DRIP_BAND}px`);
+    expect(layer?.style.transformOrigin).toBe("50% 0px");
+    expect(partOf(marked(), "mound")?.getAttribute("d")).toBe("");
+    const ys = ysOf(marked(), "cornice");
+    expect(Math.min(...ys)).toBe(0);
+    expect(Math.max(...ys)).toBeCloseTo(7.5, 6);
   });
 
   it("takes the selector, depth, colour and z-index from the options", () => {
@@ -72,22 +146,51 @@ describe("caps decoration", () => {
 
     const layer = layerOf(card);
     expect(layer).not.toBeNull();
-    expect(Number.parseFloat(layer?.style.top ?? "0")).toBeCloseTo(-20 / 3, 5);
-    expect(layer?.style.height).toBe("20px");
+    expect(layer?.style.top).toBe("-20px");
     expect(layer?.style.zIndex).toBe("7");
-    expect(layer?.querySelector("path")?.getAttribute("fill")).toBe("#e2e8f0");
+    const stops = gradientStops(card);
+    expect(stops.colors).toEqual(["#e2e8f0", "#dae5f3"]);
+    expect(partOf(card, "mound")?.getAttribute("fill")).toBe(`url(#${stops.id})`);
     expect(layerOf(marked())).toBeNull();
   });
 
-  it("hangs the cap inside elements that clip their content", () => {
-    document.body.innerHTML = '<div data-xmas-cap style="overflow: hidden"></div>';
+  it("derives a light blue gradient from the default colour", () => {
+    document.body.innerHTML = '<div data-xmas-cap></div>';
     setWidth(marked(), 300);
 
-    mountCaps({ depth: 15 });
+    mountCaps();
 
-    const layer = layerOf(marked());
-    expect(layer?.style.top).toBe("0px");
-    expect(layer?.style.height).toBe("15px");
+    expect(gradientStops(marked()).colors).toEqual(["#ffffff", "#e4edf9"]);
+  });
+
+  it("gives every layer its own gradient", () => {
+    document.body.innerHTML = '<div data-xmas-cap></div><div data-xmas-cap></div>';
+    const panels = Array.from(document.querySelectorAll("[data-xmas-cap]")) as HTMLElement[];
+    for (const panel of panels) {
+      setWidth(panel, 240);
+    }
+
+    mountCaps({ depth: 10 });
+
+    const [first, second] = panels.map((panel) => gradientStops(panel).id);
+    expect(first).toBeTruthy();
+    expect(second).toBeTruthy();
+    expect(first).not.toBe(second);
+  });
+
+  it("hangs one to three small drops from the cornice", () => {
+    document.body.innerHTML = '<div data-xmas-cap></div>';
+    setWidth(marked(), 300);
+
+    mountCaps({ depth: 12 });
+
+    const d = partOf(marked(), "drips")?.getAttribute("d") ?? "";
+    const drops = d.match(/M /g) ?? [];
+    expect(drops.length).toBeGreaterThanOrEqual(1);
+    expect(drops.length).toBeLessThanOrEqual(3);
+    const ys = ysOf(marked(), "drips");
+    expect(Math.min(...ys)).toBeGreaterThanOrEqual(12);
+    expect(Math.max(...ys)).toBeLessThanOrEqual(12 + CORNICE_THICKNESS + DRIP_BAND);
   });
 
   it("follows the top corner radii", () => {
@@ -97,10 +200,10 @@ describe("caps decoration", () => {
 
     mountCaps({ depth: 12 });
 
-    const d = layerOf(marked())?.querySelector("path")?.getAttribute("d") ?? "";
+    const d = partOf(marked(), "mound")?.getAttribute("d") ?? "";
     expect(d).not.toContain("NaN");
     expect(Number.parseFloat(d.slice(2))).toBe(30);
-    expect(d).not.toBe("");
+    expect(Math.min(...xsOf(marked(), "cornice"))).toBeCloseTo(31.25, 6);
   });
 
   it("leaves the element exactly as it found it", () => {
@@ -157,7 +260,7 @@ describe("caps decoration", () => {
 
     mountCaps();
 
-    const d = layerOf(marked())?.querySelector("path")?.getAttribute("d") ?? "";
+    const d = partOf(marked(), "mound")?.getAttribute("d") ?? "";
     expect(d).not.toContain("NaN");
     expect(layerOf(marked())?.style.height).not.toBe("");
   });
@@ -195,14 +298,14 @@ describe("caps decoration", () => {
     setWidth(marked(), 200);
     mountCaps();
     const layer = layerOf(marked());
-    const before = layer?.querySelector("path")?.getAttribute("d");
+    const before = partOf(marked(), "mound")?.getAttribute("d");
 
     setWidth(marked(), 420);
     resize.trigger(marked());
     frames.next(0);
 
-    expect(layer?.style.height).toBe("15px");
-    expect(layer?.querySelector("path")?.getAttribute("d")).not.toBe(before);
+    expect(layer?.style.height).toBe(`${15 + CORNICE_THICKNESS + DRIP_BAND}px`);
+    expect(partOf(marked(), "mound")?.getAttribute("d")).not.toBe(before);
   });
 
   it("unmounts cleanly without a mount and cancels a pending redraw", async () => {

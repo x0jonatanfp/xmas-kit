@@ -3,7 +3,19 @@ export interface CapPoint {
   height: number;
 }
 
+export interface CapDrip {
+  x: number;
+  radius: number;
+  length: number;
+}
+
 export type Random = () => number;
+
+interface Span {
+  start: number;
+  end: number;
+  span: number;
+}
 
 const TAU = Math.PI * 2;
 const MIN_STEPS = 8;
@@ -16,11 +28,20 @@ const WAVE_DECAY = 1.6;
 const WAVE_AMPLITUDE = 0.4;
 const SIGNAL_BASE = 0.5;
 const CORNER_LIMIT = 0.45;
+const MIN_HEIGHT_RATIO = 0.4;
 const SEED_FACTOR = 7919;
 const PATH_PRECISION = 100;
+const MIN_DRIPS = 1;
+const MAX_DRIPS = 3;
+const DRIP_EDGE_RATIO = 0.18;
+const MIN_DRIP_RADIUS = 1;
+const DRIP_RADIUS_SPREAD = 0.8;
+const DRIP_LENGTH_SPREAD = 2;
+const DRIP_SLOT_START = 0.25;
+const DRIP_SLOT_SPREAD = 0.5;
 
-export const MIN_CAP_DEPTH = 6;
-export const MAX_CAP_DEPTH = 22;
+export const MIN_CAP_DEPTH = 8;
+export const MAX_CAP_DEPTH = 26;
 
 interface Wave {
   frequency: number;
@@ -45,10 +66,7 @@ export function capProfile(
 ): CapPoint[] {
   const safeWidth = Math.max(0, width);
   const safeDepth = Math.max(0, depth);
-  const limit = safeWidth * CORNER_LIMIT;
-  const left = Math.min(Math.max(cornerRadii[0] ?? 0, 0), limit);
-  const right = Math.min(Math.max(cornerRadii[1] ?? 0, 0), limit);
-  const span = safeWidth - left - right;
+  const { start, span } = capSpan(safeWidth, cornerRadii);
 
   if (span <= 0 || safeDepth === 0) {
     return [{ x: safeWidth / 2, height: 0 }];
@@ -66,8 +84,12 @@ export function capProfile(
   const points: CapPoint[] = [];
   for (let index = 0; index <= steps; index += 1) {
     const edge = index === 0 || index === steps;
-    const height = !edge && peak > 0 ? (safeDepth * (raw[index] ?? 0)) / peak : 0;
-    points.push({ x: left + span * (index / steps), height });
+    const share = peak > 0 ? (raw[index] ?? 0) / peak : 0;
+    const height =
+      edge || peak === 0
+        ? 0
+        : safeDepth * (MIN_HEIGHT_RATIO + (1 - MIN_HEIGHT_RATIO) * share);
+    points.push({ x: start + span * (index / steps), height });
   }
   return points;
 }
@@ -99,6 +121,78 @@ export function capPath(points: readonly CapPoint[], baseline: number): string {
   );
   commands.push("Z");
   return commands.join(" ");
+}
+
+export function capCornicePath(
+  width: number,
+  cornerRadii: [number, number],
+  y: number,
+  thickness: number,
+): string {
+  const { start, end, span } = capSpan(Math.max(0, width), cornerRadii);
+  const height = Math.max(0, thickness);
+  if (span <= 0 || height === 0) {
+    return "";
+  }
+  const radius = Math.min(height / 2, span / 2);
+  const top = y;
+  const bottom = y + height;
+  const left = start + radius;
+  const right = end - radius;
+  return [
+    `M ${round(left)} ${round(top)}`,
+    `L ${round(right)} ${round(top)}`,
+    `A ${round(radius)} ${round(radius)} 0 0 1 ${round(right)} ${round(bottom)}`,
+    `L ${round(left)} ${round(bottom)}`,
+    `A ${round(radius)} ${round(radius)} 0 0 1 ${round(left)} ${round(top)}`,
+    "Z",
+  ].join(" ");
+}
+
+export function capDrips(
+  width: number,
+  seed: number,
+  cornerRadii: [number, number] = [0, 0],
+): CapDrip[] {
+  const { start, span } = capSpan(Math.max(0, width), cornerRadii);
+  const margin = span * DRIP_EDGE_RATIO;
+  const usable = span - margin * 2;
+  if (usable <= 0) {
+    return [];
+  }
+  const random = createRandom(seed);
+  const count = MIN_DRIPS + Math.floor(random() * (MAX_DRIPS - MIN_DRIPS + 1));
+  const drips: CapDrip[] = [];
+  for (let index = 0; index < count; index += 1) {
+    const slot = (index + DRIP_SLOT_START + random() * DRIP_SLOT_SPREAD) / count;
+    const radius = MIN_DRIP_RADIUS + random() * DRIP_RADIUS_SPREAD;
+    drips.push({
+      x: start + margin + usable * slot,
+      radius,
+      length: radius * 2 + random() * DRIP_LENGTH_SPREAD,
+    });
+  }
+  return drips;
+}
+
+export function capDripPath(drip: CapDrip, y: number): string {
+  const radius = Math.max(0, drip.radius);
+  const bottom = y + Math.max(0, drip.length);
+  const waist = bottom - radius;
+  return [
+    `M ${round(drip.x - radius)} ${round(y)}`,
+    `L ${round(drip.x - radius)} ${round(waist)}`,
+    `A ${round(radius)} ${round(radius)} 0 0 0 ${round(drip.x + radius)} ${round(waist)}`,
+    `L ${round(drip.x + radius)} ${round(y)}`,
+    "Z",
+  ].join(" ");
+}
+
+function capSpan(width: number, cornerRadii: [number, number]): Span {
+  const limit = width * CORNER_LIMIT;
+  const left = Math.min(Math.max(cornerRadii[0] ?? 0, 0), limit);
+  const right = Math.min(Math.max(cornerRadii[1] ?? 0, 0), limit);
+  return { start: left, end: width - right, span: width - left - right };
 }
 
 function envelope(t: number): number {

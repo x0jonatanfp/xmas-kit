@@ -7,10 +7,15 @@ const STYLES = `
   left:0;
   right:0;
   pointer-events:none;
-  transform-origin:50% 100%;
   animation:xmas-cap-grow 600ms cubic-bezier(0.22,0.9,0.3,1) both;
 }
-.xmas-cap-layer svg{display:block;width:100%;height:100%;overflow:visible}
+.xmas-cap-layer svg{
+  display:block;
+  width:100%;
+  height:100%;
+  overflow:visible;
+  filter:drop-shadow(0 1px 2px rgb(15 23 42 / 25%));
+}
 @keyframes xmas-cap-grow{from{opacity:0;transform:scaleY(0)}to{opacity:1;transform:scaleY(1)}}
 .xmas-toggle{
   position:fixed;

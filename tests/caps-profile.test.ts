@@ -1,4 +1,14 @@
-import { capPath, capProfile, capSeed, defaultCapDepth } from "../src/caps-profile";
+import {
+  MAX_CAP_DEPTH,
+  MIN_CAP_DEPTH,
+  capCornicePath,
+  capDripPath,
+  capDrips,
+  capPath,
+  capProfile,
+  capSeed,
+  defaultCapDepth,
+} from "../src/caps-profile";
 
 const heights = (points: ReturnType<typeof capProfile>) => points.map((point) => point.height);
 const xs = (points: ReturnType<typeof capProfile>) => points.map((point) => point.x);
@@ -24,6 +34,16 @@ describe("capProfile", () => {
     const points = capProfile(280, 14, 3);
 
     expect(Math.max(...heights(points))).toBeCloseTo(14, 6);
+  });
+
+  it("keeps a thick mass between the corners instead of thinning to nothing", () => {
+    const depth = 20;
+    const points = capProfile(900, depth, 11);
+    const inner = points.slice(0, -1).slice(1);
+
+    expect(heights(inner).every((height) => height >= depth * 0.4)).toBe(true);
+    expect(points[0]?.height).toBe(0);
+    expect(points.at(-1)?.height).toBe(0);
   });
 
   it("stays flat without depth or width", () => {
@@ -86,6 +106,81 @@ describe("capPath", () => {
   });
 });
 
+describe("capCornicePath", () => {
+  it("runs a rounded strip between the corners", () => {
+    const d = capCornicePath(300, [0, 0], 12, 2.5);
+
+    expect(d.startsWith("M 1.25 12")).toBe(true);
+    expect(d).toContain("A 1.25 1.25");
+    expect(d).toContain("14.5");
+    expect(d.endsWith("Z")).toBe(true);
+  });
+
+  it("starts and ends at the corner radii", () => {
+    const d = capCornicePath(300, [30, 40], 0, 3);
+
+    expect(d.startsWith("M 31.5 0")).toBe(true);
+    expect(d).toContain("258.5");
+  });
+
+  it("halves the cap radius on a narrow element", () => {
+    const d = capCornicePath(3, [0, 0], 0, 6);
+
+    expect(d).not.toContain("NaN");
+    expect(d.startsWith("M 1.5 0")).toBe(true);
+  });
+
+  it("draws nothing without width or thickness", () => {
+    expect(capCornicePath(0, [0, 0], 0, 3)).toBe("");
+    expect(capCornicePath(200, [0, 0], 0, 0)).toBe("");
+  });
+});
+
+describe("capDrips", () => {
+  it("hangs the same drops for the same seed", () => {
+    expect(capDrips(320, 9)).toEqual(capDrips(320, 9));
+    expect(capDrips(320, 9)).not.toEqual(capDrips(320, 10));
+  });
+
+  it("hangs between one and three small drops", () => {
+    for (const seed of [1, 2, 3, 4, 5, 6, 7, 8]) {
+      const drips = capDrips(420, seed);
+      expect(drips.length).toBeGreaterThanOrEqual(1);
+      expect(drips.length).toBeLessThanOrEqual(3);
+      for (const drip of drips) {
+        expect(drip.radius).toBeGreaterThan(0);
+        expect(drip.length).toBeGreaterThanOrEqual(drip.radius * 2);
+      }
+    }
+  });
+
+  it("stays away from the corners", () => {
+    const left = 30;
+    const right = 300 - 40;
+    const margin = (right - left) * 0.18;
+
+    for (const drip of capDrips(300, 12, [30, 40])) {
+      expect(drip.x).toBeGreaterThanOrEqual(left + margin - 1e-9);
+      expect(drip.x).toBeLessThanOrEqual(right - margin + 1e-9);
+    }
+  });
+
+  it("draws nothing on an element without width", () => {
+    expect(capDrips(0, 3)).toEqual([]);
+  });
+});
+
+describe("capDripPath", () => {
+  it("draws a rounded drop hanging from the given line", () => {
+    const d = capDripPath({ x: 40, radius: 1.5, length: 5 }, 12);
+
+    expect(d.startsWith("M 38.5 12")).toBe(true);
+    expect(d).toContain("A 1.5 1.5");
+    expect(d.endsWith("Z")).toBe(true);
+    expect(d).not.toContain("NaN");
+  });
+});
+
 describe("capSeed", () => {
   it("moves with the index and the width", () => {
     expect(capSeed(0, 300)).toBe(capSeed(0, 300));
@@ -97,7 +192,7 @@ describe("capSeed", () => {
 describe("defaultCapDepth", () => {
   it("grows with the width inside its bounds", () => {
     expect(defaultCapDepth(600)).toBe(21);
-    expect(defaultCapDepth(100)).toBe(6);
-    expect(defaultCapDepth(4000)).toBe(22);
+    expect(defaultCapDepth(100)).toBe(MIN_CAP_DEPTH);
+    expect(defaultCapDepth(4000)).toBe(MAX_CAP_DEPTH);
   });
 });

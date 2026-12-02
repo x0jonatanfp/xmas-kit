@@ -1,4 +1,13 @@
-import { capPath, capProfile, capSeed, defaultCapDepth } from "../caps-profile";
+import { capGradient } from "../cap-paint";
+import {
+  capCornicePath,
+  capDripPath,
+  capDrips,
+  capPath,
+  capProfile,
+  capSeed,
+  defaultCapDepth,
+} from "../caps-profile";
 
 export interface CapsOptions {
   selector?: string;
@@ -18,18 +27,30 @@ export const DEFAULT_CAPS_SELECTOR = "[data-xmas-cap]";
 export const DEFAULT_CAP_COLOR = "#ffffff";
 export const DEFAULT_CAP_Z_INDEX = 1;
 export const CAP_LAYER_CLASS = "xmas-cap-layer";
+export const CAP_PART_ATTRIBUTE = "data-xmas-cap-part";
 
 const SVG_NAMESPACE = "http://www.w3.org/2000/svg";
-const OVERHANG_RATIO = 1 / 3;
+const CORNICE_THICKNESS = 2.5;
+const DRIP_BAND = 6;
 const PERCENT = "%";
+
+let gradientSequence = 0;
 
 interface Cap {
   element: StyledElement;
   index: number;
   layer: HTMLDivElement;
   svg: SVGSVGElement;
-  path: SVGPathElement;
+  gradient: SVGLinearGradientElement;
+  mound: SVGPathElement;
+  cornice: SVGPathElement;
+  drips: SVGPathElement;
   position: string | null;
+}
+
+function nextGradientId(): string {
+  gradientSequence += 1;
+  return `xmas-cap-gradient-${gradientSequence}`;
 }
 
 function measureWidth(element: Element): number {
@@ -42,6 +63,11 @@ function clipsContent(style: CSSStyleDeclaration): boolean {
   );
 }
 
+function borderTopWidth(style: CSSStyleDeclaration): number {
+  const amount = Number.parseFloat(style.borderTopWidth ?? "");
+  return Number.isFinite(amount) ? Math.max(0, amount) : 0;
+}
+
 function radiusPixels(value: string | undefined, width: number): number {
   const token = value?.trim().split(/\s+/)[0];
   const amount = token ? Number.parseFloat(token) : Number.NaN;
@@ -50,6 +76,30 @@ function radiusPixels(value: string | undefined, width: number): number {
   }
   const pixels = token?.endsWith(PERCENT) ? (width * Math.min(amount, 100)) / 100 : amount;
   return Math.max(0, pixels);
+}
+
+function createPart(part: string, fill: string): SVGPathElement {
+  const path = document.createElementNS(SVG_NAMESPACE, "path");
+  path.setAttribute(CAP_PART_ATTRIBUTE, part);
+  path.setAttribute("fill", fill);
+  return path;
+}
+
+function createGradient(id: string, top: string, bottom: string): SVGLinearGradientElement {
+  const gradient = document.createElementNS(SVG_NAMESPACE, "linearGradient");
+  gradient.setAttribute("id", id);
+  gradient.setAttribute("gradientUnits", "userSpaceOnUse");
+  gradient.setAttribute("x1", "0");
+  gradient.setAttribute("x2", "0");
+  gradient.setAttribute("y1", "0");
+  const topStop = document.createElementNS(SVG_NAMESPACE, "stop");
+  topStop.setAttribute("offset", "0");
+  topStop.setAttribute("stop-color", top);
+  const bottomStop = document.createElementNS(SVG_NAMESPACE, "stop");
+  bottomStop.setAttribute("offset", "1");
+  bottomStop.setAttribute("stop-color", bottom);
+  gradient.append(topStop, bottomStop);
+  return gradient;
 }
 
 export function createCapsDecoration(options: CapsOptions = {}): CapsDecoration {
@@ -69,18 +119,32 @@ export function createCapsDecoration(options: CapsOptions = {}): CapsDecoration 
     const width = measureWidth(cap.element);
     const style = getComputedStyle(cap.element);
     const depth = Math.max(0, fixedDepth ?? defaultCapDepth(width));
-    const overhang = clipsContent(style) ? 0 : depth * OVERHANG_RATIO;
-
-    cap.layer.style.top = `${-overhang}px`;
-    cap.layer.style.height = `${depth}px`;
-    cap.layer.style.zIndex = String(zIndex);
-    cap.svg.setAttribute("viewBox", `0 0 ${Math.max(width, 1)} ${Math.max(depth, 1)}`);
-
-    const points = capProfile(width, depth, capSeed(cap.index, width), [
+    const clipping = clipsContent(style);
+    const radii: [number, number] = [
       radiusPixels(style.borderTopLeftRadius, width),
       radiusPixels(style.borderTopRightRadius, width),
-    ]);
-    cap.path.setAttribute("d", capPath(points, depth));
+    ];
+    const corniceTop = clipping ? 0 : depth;
+    const corniceThickness = clipping ? depth / 2 : CORNICE_THICKNESS;
+    const layerHeight = corniceTop + corniceThickness + DRIP_BAND;
+    const dripTop = corniceTop + corniceThickness;
+    const seed = capSeed(cap.index, width);
+
+    cap.layer.style.top = clipping ? "0px" : `${-(depth + borderTopWidth(style))}px`;
+    cap.layer.style.height = `${layerHeight}px`;
+    cap.layer.style.zIndex = String(zIndex);
+    cap.layer.style.transformOrigin = `50% ${corniceTop}px`;
+    cap.svg.setAttribute("viewBox", `0 0 ${Math.max(width, 1)} ${Math.max(layerHeight, 1)}`);
+    cap.gradient.setAttribute("y2", String(Math.max(layerHeight, 1)));
+
+    cap.mound.setAttribute("d", clipping ? "" : capPath(capProfile(width, depth, seed, radii), depth));
+    cap.cornice.setAttribute("d", capCornicePath(width, radii, corniceTop, corniceThickness));
+    cap.drips.setAttribute(
+      "d",
+      capDrips(width, seed, radii)
+        .map((drip) => capDripPath(drip, dripTop))
+        .join(" "),
+    );
   };
 
   const decorate = (element: StyledElement) => {
@@ -88,13 +152,22 @@ export function createCapsDecoration(options: CapsOptions = {}): CapsDecoration 
     layer.className = CAP_LAYER_CLASS;
     layer.setAttribute("aria-hidden", "true");
 
+    const gradientId = nextGradientId();
+    const stops = capGradient(color);
+    const gradient = createGradient(gradientId, stops.top, stops.bottom);
+    const defs = document.createElementNS(SVG_NAMESPACE, "defs");
+    defs.append(gradient);
+
+    const fill = `url(#${gradientId})`;
+    const mound = createPart("mound", fill);
+    const cornice = createPart("cornice", fill);
+    const drips = createPart("drips", fill);
+
     const svg = document.createElementNS(SVG_NAMESPACE, "svg");
     svg.setAttribute("aria-hidden", "true");
     svg.setAttribute("focusable", "false");
     svg.setAttribute("preserveAspectRatio", "none");
-    const path = document.createElementNS(SVG_NAMESPACE, "path");
-    path.setAttribute("fill", color);
-    svg.append(path);
+    svg.append(defs, mound, cornice, drips);
     layer.append(svg);
 
     const computed = getComputedStyle(element).position;
@@ -104,7 +177,17 @@ export function createCapsDecoration(options: CapsOptions = {}): CapsDecoration 
     }
     element.append(layer);
 
-    const cap: Cap = { element, index: sequence, layer, svg, path, position };
+    const cap: Cap = {
+      element,
+      index: sequence,
+      layer,
+      svg,
+      gradient,
+      mound,
+      cornice,
+      drips,
+      position,
+    };
     sequence += 1;
     caps.set(element, cap);
     resizeObserver?.observe(element);
