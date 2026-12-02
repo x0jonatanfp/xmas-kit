@@ -1,0 +1,272 @@
+import { init } from "../src/kit";
+import { DEFAULT_STORAGE_KEY } from "../src/state";
+import {
+  createFakeContext,
+  stubCanvasContext,
+  stubFrames,
+  stubMatchMedia,
+  type CanvasControl,
+  type FakeContext,
+  type FrameDriver,
+  type MotionControl,
+} from "./support/browser";
+
+const monthDay = (date: Date) =>
+  `${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+
+const snowCanvas = () => document.querySelector("canvas.xmas-snow");
+const toggleButton = () => document.querySelector("button.xmas-toggle");
+const kitStyle = () => document.querySelector("style[data-xmas-kit]");
+
+describe("init", () => {
+  let canvasControl: CanvasControl;
+  let frames: FrameDriver;
+  let motion: MotionControl;
+  let context: FakeContext;
+
+  beforeEach(() => {
+    localStorage.clear();
+    document.body.innerHTML = "";
+    document.documentElement.removeAttribute("data-xmas");
+    context = createFakeContext();
+    canvasControl = stubCanvasContext(context);
+    frames = stubFrames();
+    motion = stubMatchMedia(false);
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+    localStorage.clear();
+    document.body.innerHTML = "";
+    document.documentElement.removeAttribute("data-xmas");
+    Object.defineProperty(window, "devicePixelRatio", { configurable: true, value: 1 });
+  });
+
+  it("mounts snow, the button and the stylesheet, and marks the document", () => {
+    const kit = init({ season: false });
+
+    expect(kit.inSeason()).toBe(true);
+    expect(kit.isEnabled()).toBe(true);
+    expect(snowCanvas()).not.toBeNull();
+    expect(toggleButton()?.getAttribute("aria-pressed")).toBe("true");
+    expect(kitStyle()).not.toBeNull();
+    expect(document.documentElement.getAttribute("data-xmas")).toBe("on");
+
+    kit.destroy();
+  });
+
+  it("turns the snow off but keeps the button available", () => {
+    const kit = init({ season: false });
+
+    kit.disable();
+
+    expect(snowCanvas()).toBeNull();
+    expect(toggleButton()?.getAttribute("aria-pressed")).toBe("false");
+    expect(document.documentElement.getAttribute("data-xmas")).toBe("off");
+    expect(localStorage.getItem(DEFAULT_STORAGE_KEY)).toBe("off");
+    expect(kit.isEnabled()).toBe(false);
+
+    kit.destroy();
+  });
+
+  it("turns the snow back on", () => {
+    const kit = init({ season: false });
+
+    kit.disable();
+    kit.enable();
+
+    expect(snowCanvas()).not.toBeNull();
+    expect(toggleButton()?.getAttribute("aria-pressed")).toBe("true");
+    expect(kit.isEnabled()).toBe(true);
+
+    kit.destroy();
+  });
+
+  it("flips the state from the button", () => {
+    const kit = init({ season: false });
+
+    (toggleButton() as HTMLButtonElement).click();
+    expect(kit.isEnabled()).toBe(false);
+    expect(snowCanvas()).toBeNull();
+
+    (toggleButton() as HTMLButtonElement).click();
+    expect(kit.isEnabled()).toBe(true);
+    expect(snowCanvas()).not.toBeNull();
+
+    kit.destroy();
+  });
+
+  it("notifies changes and stops when a listener unsubscribes", () => {
+    const kit = init({ season: false });
+    const seen: boolean[] = [];
+    const unsubscribe = kit.on("change", (enabled) => seen.push(enabled));
+
+    kit.disable();
+    kit.disable();
+    expect(seen).toEqual([false]);
+
+    unsubscribe();
+    kit.enable();
+    expect(seen).toEqual([false]);
+
+    kit.destroy();
+  });
+
+  it("tells every listener", () => {
+    const kit = init({ season: false });
+    const first = vi.fn();
+    const second = vi.fn();
+    kit.on("change", first);
+    kit.on("change", second);
+
+    kit.toggle();
+
+    expect(first).toHaveBeenCalledWith(false);
+    expect(second).toHaveBeenCalledWith(false);
+    kit.destroy();
+  });
+
+  it("leaves the page as it found it on destroy", () => {
+    document.documentElement.setAttribute("data-xmas", "legacy");
+    const kit = init({ season: false });
+
+    kit.destroy();
+
+    expect(snowCanvas()).toBeNull();
+    expect(toggleButton()).toBeNull();
+    expect(kitStyle()).toBeNull();
+    expect(document.documentElement.getAttribute("data-xmas")).toBe("legacy");
+    expect(frames.isWaiting()).toBe(false);
+    expect(kit.isEnabled()).toBe(false);
+
+    kit.destroy();
+    expect(document.body.children).toHaveLength(0);
+  });
+
+  it("drops the attribute on destroy when the page had none", () => {
+    const kit = init({ season: false });
+
+    kit.destroy();
+
+    expect(document.documentElement.hasAttribute("data-xmas")).toBe(false);
+  });
+
+  it("ignores calls after destroy", () => {
+    const kit = init({ season: false });
+    const listener = vi.fn();
+    kit.on("change", listener);
+
+    kit.destroy();
+    kit.enable();
+    kit.toggle();
+
+    expect(snowCanvas()).toBeNull();
+    expect(toggleButton()).toBeNull();
+    expect(listener).not.toHaveBeenCalled();
+    expect(kit.on("change", listener)()).toBeUndefined();
+  });
+
+  it("returns an inert kit outside the season", () => {
+    const today = new Date();
+    const away = new Date(today.getFullYear(), today.getMonth(), today.getDate() + 60);
+    const kit = init({ season: { from: monthDay(away), to: monthDay(away) } });
+
+    expect(kit.inSeason()).toBe(false);
+    expect(kit.isEnabled()).toBe(false);
+    expect(snowCanvas()).toBeNull();
+    expect(toggleButton()).toBeNull();
+    expect(kitStyle()).toBeNull();
+
+    kit.enable();
+    expect(snowCanvas()).toBeNull();
+    expect(toggleButton()).toBeNull();
+
+    kit.destroy();
+  });
+
+  it("mounts when the season window contains today", () => {
+    const today = monthDay(new Date());
+    const kit = init({ season: { from: today, to: today } });
+
+    expect(kit.inSeason()).toBe(true);
+    expect(snowCanvas()).not.toBeNull();
+    kit.destroy();
+  });
+
+  it("keeps the snow off when motion is reduced, and reacts when the preference changes", () => {
+    motion.setReduced(true);
+    const kit = init({ season: false });
+
+    expect(snowCanvas()).toBeNull();
+    expect(toggleButton()).not.toBeNull();
+
+    motion.setReduced(false);
+    expect(snowCanvas()).not.toBeNull();
+
+    motion.setReduced(true);
+    expect(snowCanvas()).toBeNull();
+
+    kit.destroy();
+  });
+
+  it("leaves out the modules that are turned off", () => {
+    const withoutSnow = init({ season: false, snow: false });
+    expect(snowCanvas()).toBeNull();
+    expect(toggleButton()).not.toBeNull();
+    withoutSnow.destroy();
+
+    const withoutToggle = init({ season: false, toggle: false });
+    expect(snowCanvas()).not.toBeNull();
+    expect(toggleButton()).toBeNull();
+    withoutToggle.destroy();
+  });
+
+  it("passes the toggle options through", () => {
+    const kit = init({ season: false, toggle: { position: "bottom-right", label: "Decoración" } });
+
+    expect(toggleButton()?.className).toBe("xmas-toggle xmas-toggle--right");
+    expect(toggleButton()?.getAttribute("aria-label")).toBe("Decoración");
+
+    kit.destroy();
+  });
+
+  it("persists under a custom storage key", () => {
+    const kit = init({ season: false, storageKey: "demo:enabled" });
+
+    kit.disable();
+
+    expect(localStorage.getItem("demo:enabled")).toBe("off");
+    expect(localStorage.getItem(DEFAULT_STORAGE_KEY)).toBeNull();
+    kit.destroy();
+  });
+
+  it("starts from the stored preference", () => {
+    const first = init({ season: false });
+    first.disable();
+    first.destroy();
+
+    const second = init({ season: false });
+
+    expect(second.isEnabled()).toBe(false);
+    expect(snowCanvas()).toBeNull();
+    expect(toggleButton()?.getAttribute("aria-pressed")).toBe("false");
+    expect(document.documentElement.getAttribute("data-xmas")).toBe("off");
+
+    second.destroy();
+  });
+
+  it("stops looping while the page is hidden", () => {
+    const kit = init({ season: false });
+
+    Object.defineProperty(document, "hidden", { configurable: true, get: () => true });
+    document.dispatchEvent(new Event("visibilitychange"));
+
+    expect(frames.cancel).toHaveBeenCalled();
+    expect(frames.isWaiting()).toBe(false);
+
+    kit.destroy();
+    canvasControl.set(null);
+    Object.defineProperty(document, "hidden", { configurable: true, get: () => false });
+  });
+});

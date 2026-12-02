@@ -1,0 +1,110 @@
+import { vi } from "vitest";
+
+export interface FakeContext {
+  fillStyle: string;
+  globalAlpha: number;
+  setTransform: ReturnType<typeof vi.fn>;
+  clearRect: ReturnType<typeof vi.fn>;
+  beginPath: ReturnType<typeof vi.fn>;
+  arc: ReturnType<typeof vi.fn>;
+  fill: ReturnType<typeof vi.fn>;
+}
+
+export function createFakeContext(): FakeContext {
+  return {
+    fillStyle: "",
+    globalAlpha: 1,
+    setTransform: vi.fn(),
+    clearRect: vi.fn(),
+    beginPath: vi.fn(),
+    arc: vi.fn(),
+    fill: vi.fn(),
+  };
+}
+
+export interface CanvasControl {
+  set(context: FakeContext | null): void;
+}
+
+export function stubCanvasContext(initial: FakeContext | null): CanvasControl {
+  let current = initial;
+  const prototype = HTMLCanvasElement.prototype as unknown as {
+    getContext: (contextId: string) => FakeContext | null;
+  };
+  vi.spyOn(prototype, "getContext").mockImplementation(() => current);
+  return {
+    set(context) {
+      current = context;
+    },
+  };
+}
+
+export interface FrameDriver {
+  request: ReturnType<typeof vi.fn>;
+  cancel: ReturnType<typeof vi.fn>;
+  next(time: number): void;
+  isWaiting(): boolean;
+}
+
+export function stubFrames(): FrameDriver {
+  let waiting: FrameRequestCallback | null = null;
+  let lastId = 0;
+
+  const request = vi.fn((callback: FrameRequestCallback) => {
+    waiting = callback;
+    lastId += 1;
+    return lastId;
+  });
+  const cancel = vi.fn(() => {
+    waiting = null;
+  });
+
+  vi.stubGlobal("requestAnimationFrame", request);
+  vi.stubGlobal("cancelAnimationFrame", cancel);
+
+  return {
+    request,
+    cancel,
+    next(time) {
+      const callback = waiting;
+      waiting = null;
+      callback?.(time);
+    },
+    isWaiting: () => waiting !== null,
+  };
+}
+
+export interface MotionControl {
+  setReduced(value: boolean): void;
+}
+
+export function stubMatchMedia(reduced: boolean): MotionControl {
+  const listeners = new Set<(event: MediaQueryListEvent) => void>();
+  let matches = reduced;
+
+  const query = {
+    get matches() {
+      return matches;
+    },
+    media: "(prefers-reduced-motion: reduce)",
+    onchange: null,
+    addEventListener(_type: string, listener: (event: MediaQueryListEvent) => void) {
+      listeners.add(listener);
+    },
+    removeEventListener(_type: string, listener: (event: MediaQueryListEvent) => void) {
+      listeners.delete(listener);
+    },
+    dispatchEvent: () => true,
+  };
+
+  vi.stubGlobal("matchMedia", vi.fn(() => query));
+
+  return {
+    setReduced(value) {
+      matches = value;
+      for (const listener of [...listeners]) {
+        listener({ matches: value } as MediaQueryListEvent);
+      }
+    },
+  };
+}
