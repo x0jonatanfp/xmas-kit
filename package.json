@@ -1,0 +1,38 @@
+{
+  "name": "xmas-kit",
+  "version": "0.0.0",
+  "description": "Zero-dependency Christmas decorations for any website: snow, snow caps on panels, lights, tree and a Santa hat.",
+  "license": "MIT",
+  "type": "module",
+  "private": true,
+  "main": "./dist/xmas-kit.js",
+  "module": "./dist/xmas-kit.js",
+  "types": "./dist/xmas-kit.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/xmas-kit.d.ts",
+      "default": "./dist/xmas-kit.js"
+    }
+  },
+  "files": ["dist"],
+  "sideEffects": false,
+  "scripts": {
+    "build": "tsup",
+    "dev": "tsup --watch",
+    "demo": "node scripts/serve-demo.mjs",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint src tests",
+    "test": "vitest run --coverage",
+    "test:watch": "vitest"
+  },
+  "devDependencies": {
+    "@typescript-eslint/eslint-plugin": "^8.54.0",
+    "@typescript-eslint/parser": "^8.54.0",
+    "@vitest/coverage-v8": "^4.0.18",
+    "eslint": "^9.39.2",
+    "jsdom": "^28.1.0",
+    "tsup": "^8.5.0",
+    "typescript": "^5.9.0",
+    "vitest": "^4.0.18"
+  }
+}
