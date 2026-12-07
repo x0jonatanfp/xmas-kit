@@ -102,7 +102,7 @@ New matching elements are picked up automatically and the snow follows their wid
 | `target` | none | Selector of the element the garland hangs from. Without it the garland is fixed to the top of the window. |
 | `colors` | `#ff6b5e`, `#ffc65a`, `#6fd48a`, `#8fd0ff` | Bulb colours, used in turn. |
 | `wireColor` | `"#5b6f88"` | Colour of the wire. |
-| `spacing` | `22` | Pixels between bulbs, never below 14. |
+| `spacing` | `26` | Pixels between bulbs, never below 26. |
 | `twinkle` | `true` | Each bulb twinkles with its own timing. |
 | `zIndex` | `2` | Stacking order. |
 

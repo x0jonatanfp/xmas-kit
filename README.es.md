@@ -102,7 +102,7 @@ Los elementos nuevos que coincidan se detectan solos y la nieve sigue su ancho c
 | `target` | ninguno | Selector del elemento del que cuelga la guirnalda. Sin él, queda fija en el borde superior de la ventana. |
 | `colors` | `#ff6b5e`, `#ffc65a`, `#6fd48a`, `#8fd0ff` | Colores de las bombillas, usados por turnos. |
 | `wireColor` | `"#5b6f88"` | Color del cable. |
-| `spacing` | `22` | Píxeles entre bombillas, nunca menos de 14. |
+| `spacing` | `26` | Píxeles entre bombillas, nunca menos de 26. |
 | `twinkle` | `true` | Cada bombilla parpadea con su propio ritmo. |
 | `zIndex` | `2` | Orden de apilado. |
 

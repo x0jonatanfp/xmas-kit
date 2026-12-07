@@ -1,9 +1,11 @@
 import {
+  HOOK_HEIGHT_SPREAD,
   LIGHTS_BULB_ROOM,
   LIGHTS_NARROW_SCALE,
   LIGHTS_NARROW_WIDTH,
   LIGHTS_WIDE_SCALE,
-  MAX_BULB_TILT,
+  MAX_BULB_TILT_JITTER,
+  MAX_SAG,
   MIN_BULB_SPACING,
   WIRE_INSET,
   lightsLayout,
@@ -55,7 +57,7 @@ describe("lights layout", () => {
   });
 
   it("never packs the bulbs closer than the minimum spacing", () => {
-    for (const spacing of [4, 14, 14.5, 16, 22]) {
+    for (const spacing of [4, 22, 26, 26.5, 28, 36]) {
       const { bulbs } = lightsLayout(1000, spacing);
       expect(bulbs.length).toBeGreaterThan(1);
       for (let index = 1; index < bulbs.length; index += 1) {
@@ -64,7 +66,7 @@ describe("lights layout", () => {
     }
   });
 
-  it("gives bulbs independent phase, tempo and size values in range", () => {
+  it("gives bulbs independent phase and tempo values in range", () => {
     const { bulbs } = lightsLayout(1280, 36);
 
     for (const bulb of bulbs) {
@@ -72,9 +74,6 @@ describe("lights layout", () => {
       expect(bulb.phase).toBeLessThan(1);
       expect(bulb.tempo).toBeGreaterThanOrEqual(0);
       expect(bulb.tempo).toBeLessThan(1);
-      expect(bulb.size).toBeGreaterThanOrEqual(0);
-      expect(bulb.size).toBeLessThan(1);
-      expect(bulb.size).not.toBe(bulb.tempo);
     }
     for (let index = 1; index < bulbs.length; index += 1) {
       expect(bulbs[index]!.phase).not.toBe(bulbs[index - 1]!.phase);
@@ -83,20 +82,40 @@ describe("lights layout", () => {
     expect(new Set(bulbs.map((bulb) => bulb.phase)).size).toBeGreaterThan(bulbs.length * 0.8);
   });
 
-  it("tilts each bulb a little, never past the limit", () => {
-    const { bulbs } = lightsLayout(1280, 36);
+  it("follows the local cable angle with at most two degrees of jitter", () => {
+    const { wire, bulbs } = lightsLayout(130, MIN_BULB_SPACING);
+    const wireXs = xs(wire);
+    const wireYs = ys(wire);
 
-    expect(bulbs.every((bulb) => Math.abs(bulb.tilt) <= MAX_BULB_TILT)).toBe(true);
-    expect(new Set(bulbs.map((bulb) => Math.sign(bulb.tilt))).size).toBeGreaterThan(1);
+    expect(bulbs[0]!.tilt).toBeGreaterThan(15);
+    expect(bulbs.at(-1)!.tilt).toBeLessThan(-15);
+    expect(Math.abs(bulbs[2]!.tilt)).toBeLessThan(5);
+    for (const bulb of bulbs) {
+      const right = wireXs.findIndex((x) => x >= bulb.x);
+      const tangent = Math.atan2(
+        wireYs[right]! - wireYs[right - 1]!,
+        wireXs[right]! - wireXs[right - 1]!,
+      ) * 180 / Math.PI;
+      expect(Math.abs(bulb.tilt - tangent)).toBeLessThanOrEqual(MAX_BULB_TILT_JITTER + 0.005);
+    }
   });
 
-  it("clips the wire to a hook at both ends of every festoon", () => {
-    const layout = lightsLayout(900, 36);
-    const peaks = xs(layout.wire).filter((_, index) => ys(layout.wire)[index] === WIRE_INSET);
+  it("clips the wire to staggered hooks at both ends of every festoon", () => {
+    const { hooks, wire } = lightsLayout(1280, 22);
+    const wireXs = xs(wire);
+    const wireYs = ys(wire);
 
-    expect(layout.hooks[0]).toEqual({ x: 0, y: WIRE_INSET });
-    expect(layout.hooks.at(-1)).toEqual({ x: 900, y: WIRE_INSET });
-    expect(layout.hooks.map((hook) => hook.x)).toEqual([...new Set(peaks)]);
+    expect(hooks[0]).toEqual({ x: 0, y: WIRE_INSET });
+    expect(hooks.at(-1)?.x).toBe(1280);
+    expect(new Set(hooks.map((hook) => hook.y)).size).toBeGreaterThan(2);
+    for (const { x, y } of hooks) {
+      expect(y).toBeGreaterThanOrEqual(WIRE_INSET);
+      expect(y).toBeLessThanOrEqual(WIRE_INSET + HOOK_HEIGHT_SPREAD);
+      expect(wireYs[wireXs.indexOf(x)]).toBe(y);
+    }
+    expect(hooks.slice(0, 3).map((hook) => hook.y)).toEqual(
+      lightsLayout(390, 22).hooks.map((hook) => hook.y),
+    );
   });
 
   it("varies arc width and sag while reserving room below the deepest arc", () => {
@@ -110,15 +129,34 @@ describe("lights layout", () => {
 
     expect(Math.max(...widths) - Math.min(...widths)).toBeGreaterThan(10);
     expect(Math.max(...bottoms) - Math.min(...bottoms)).toBeGreaterThan(4);
-    expect(layout.height - Math.max(...bottoms)).toBeGreaterThanOrEqual(LIGHTS_BULB_ROOM * layout.scale);
+    expect(layout.height - Math.max(...bottoms)).toBeGreaterThanOrEqual(LIGHTS_BULB_ROOM * layout.scale - 0.01);
   });
 
-  it("keeps a single arc on a narrow span", () => {
-    const layout = lightsLayout(90, 22);
+  it.each([[1280, 5], [390, 2], [90, 1]])("lays out %i px with %i arcs", (width, arcs) => {
+    const layout = lightsLayout(width, 22);
 
-    expect(layout.hooks).toEqual([{ x: 0, y: WIRE_INSET }, { x: 90, y: WIRE_INSET }]);
-    expect(Math.max(...ys(layout.wire))).toBeGreaterThan(WIRE_INSET);
-    expect(layout.bulbs).toHaveLength(4);
+    expect(layout.hooks).toHaveLength(arcs + 1);
+    expect(layout.hooks.at(-1)?.x).toBe(width);
+    expect(Math.max(...ys(layout.wire))).toBeGreaterThan(Math.max(...layout.hooks.map((hook) => hook.y)));
+  });
+
+  it("keeps the tilted sockets and glass apart at minimum spacing", () => {
+    const outline = [[1.7, -1.2], [2.1, 2.6], [4.4, 8], [2.2, 10.3], [0, 12.4]];
+    for (const width of [90, 390, 479, 480, 1280, 1800]) {
+      const { bulbs, scale } = lightsLayout(width, 4);
+      const edges = bulbs.map((bulb) => {
+        const size = scale;
+        const angle = bulb.tilt * Math.PI / 180;
+        const xs = outline.flatMap(([x, y]) => [-x!, x!].map((side) =>
+          bulb.x + size * (side * Math.cos(angle) - y! * Math.sin(angle)),
+        ));
+        return { left: Math.min(...xs), right: Math.max(...xs) };
+      });
+
+      for (let index = 1; index < edges.length; index += 1) {
+        expect(edges[index]!.left).toBeGreaterThan(edges[index - 1]!.right);
+      }
+    }
   });
 
   it("changes bulb scale at the narrow-width threshold", () => {
@@ -133,7 +171,8 @@ describe("lights layout", () => {
 
     expect(narrow.scale).toBe(LIGHTS_NARROW_SCALE);
     expect(wide.scale).toBe(LIGHTS_WIDE_SCALE);
-    expect(sagOf(narrow.wire)).toBeLessThanOrEqual(390 * 0.06 + 0.01);
+    expect(narrow.height).toBeLessThanOrEqual(56);
+    expect(wide.height).toBeLessThanOrEqual(76);
     expect(sagOf(narrow.wire)).toBeLessThan(sagOf(wide.wire));
   });
 
@@ -145,9 +184,10 @@ describe("lights layout", () => {
 
     expect(wireXs[0]).toBe(0);
     expect(wireXs.at(-1)).toBe(900);
-    expect(wireYs[0]).toBe(wireYs.at(-1));
+    expect(wireYs[0]).toBe(layout.hooks[0]?.y);
+    expect(wireYs.at(-1)).toBe(layout.hooks.at(-1)?.y);
     expect(sag).toBeGreaterThan(0);
-    expect(sag).toBeLessThanOrEqual(38);
+    expect(sag).toBeLessThanOrEqual(MAX_SAG + HOOK_HEIGHT_SPREAD);
     for (const bulb of layout.bulbs) {
       expect(bulb.y).toBeGreaterThanOrEqual(Math.min(...wireYs));
       expect(bulb.y).toBeLessThanOrEqual(Math.max(...wireYs) + 0.01);

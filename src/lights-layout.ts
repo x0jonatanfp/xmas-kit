@@ -6,8 +6,6 @@ export interface LightsBulb {
   phase: number;
   tempo: number;
   tilt: number;
-  size: number;
-  short: boolean;
   steady: boolean;
 }
 
@@ -25,22 +23,22 @@ export interface LightsLayout {
   bulbs: LightsBulb[];
 }
 
-export const MIN_BULB_SPACING = 14;
-export const LIGHTS_BULB_ROOM = 14;
-export const LIGHTS_SIZE_SPREAD = 0.18;
+export const MIN_BULB_SPACING = 26;
+export const LIGHTS_BULB_ROOM = 15;
 export const LIGHTS_NARROW_WIDTH = 480;
-export const LIGHTS_WIDE_SCALE = 0.85;
-export const LIGHTS_NARROW_SCALE = 0.7;
-export const MAX_BULB_TILT = 7;
+export const LIGHTS_WIDE_SCALE = 1.15;
+export const LIGHTS_NARROW_SCALE = 0.95;
+export const MAX_BULB_TILT_JITTER = 2;
 export const WIRE_INSET = 1.5;
+export const HOOK_HEIGHT_SPREAD = 5;
 
-const BULBS_PER_FESTOON = 6;
-const SAG_RATIO = 0.26;
-const SAG_PER_WIDTH = 0.06;
+const BULBS_PER_FESTOON = 10;
+const SAG_RATIO = 0.28;
+const SAG_PER_WIDTH = 0.086;
 const MIN_SAG = 6;
 const MIN_SAG_LIMIT = 14;
-const MAX_SAG = 38;
-const WIRE_STEPS = 16;
+export const MAX_SAG = 50;
+const WIRE_STEPS = 32;
 const CURVE_TENSION = 1.7;
 const PRECISION = 100;
 const GOLDEN_STEP = 0.6180339887;
@@ -64,10 +62,6 @@ function festoonCurve(t: number): number {
   return (Math.cosh(CURVE_TENSION * (2 * t - 1)) - 1) / edge;
 }
 
-function wireHeight(t: number, sag: number): number {
-  return round(WIRE_INSET + sag * (1 - festoonCurve(t)));
-}
-
 function festoonHooks(span: number, count: number): LightsHook[] {
   const weights = Array.from({ length: count }, (_, index) =>
     1 + (spread(index, GOLDEN_STEP) - 0.5) * ARC_WIDTH_SPREAD,
@@ -77,24 +71,27 @@ function festoonHooks(span: number, count: number): LightsHook[] {
   return [{ x: 0, y: WIRE_INSET }, ...weights.map((weight, index) => {
     cumulative += weight;
     const x = index === count - 1 ? span : round(span * cumulative / total);
-    return { x, y: WIRE_INSET };
+    const y = round(WIRE_INSET + spread(index, TILT_STEP) * HOOK_HEIGHT_SPREAD);
+    return { x, y };
   })];
 }
 
 function wirePoints(hooks: LightsHook[], limit: number): LightsHook[] {
   const points = [hooks[0]!];
   for (let index = 1; index < hooks.length; index += 1) {
-    const start = hooks[index - 1]!.x;
-    const end = hooks[index]!.x;
-    const width = end - start;
+    const start = hooks[index - 1]!;
+    const end = hooks[index]!;
+    const width = end.x - start.x;
     const baseSag = Math.min(limit, width * SAG_RATIO);
     const factor = 1 + (spread(index - 1, TEMPO_STEP) - 0.5) * ARC_SAG_SPREAD;
     const sag = Math.min(limit, Math.max(MIN_SAG, baseSag * factor));
     for (let step = 1; step < WIRE_STEPS; step += 1) {
       const t = step / WIRE_STEPS;
-      points.push({ x: round(start + width * t), y: wireHeight(t, sag) });
+      const baseline = start.y + (end.y - start.y) * t;
+      const y = baseline + sag * (1 - festoonCurve(t));
+      points.push({ x: round(start.x + width * t), y: round(y) });
     }
-    points.push(hooks[index]!);
+    points.push(end);
   }
   return points;
 }
@@ -112,16 +109,18 @@ function bulbPositions(span: number, gap: number, wire: LightsHook[]): LightsBul
     }
     const from = wire[right - 1]!;
     const to = wire[right]!;
-    const y = from.y + (to.y - from.y) * (x - from.x) / (to.x - from.x);
+    const dx = to.x - from.x;
+    const dy = to.y - from.y;
+    const y = from.y + dy * (x - from.x) / dx;
+    const tangent = Math.atan2(dy, dx) * 180 / Math.PI;
+    const jitter = (spread(index, TILT_STEP) * 2 - 1) * MAX_BULB_TILT_JITTER;
     bulbs.push({
       x,
       y: round(y),
       phase: bulbSample(index, 0x3b56),
       tempo: bulbSample(index, 0x5ca7),
-      size: bulbSample(index, 0xc15f),
-      short: bulbSample(index, 0x28df) < 0.2,
       steady: bulbSample(index, 0xa307) < 0.25,
-      tilt: round((spread(index, TILT_STEP) * 2 - 1) * MAX_BULB_TILT),
+      tilt: round(tangent + jitter),
     });
   }
   return bulbs;
@@ -130,7 +129,7 @@ function bulbPositions(span: number, gap: number, wire: LightsHook[]): LightsBul
 export function lightsLayout(width: number, spacing: number): LightsLayout {
   const span = Math.max(0, width);
   const scale = span < LIGHTS_NARROW_WIDTH ? LIGHTS_NARROW_SCALE : LIGHTS_WIDE_SCALE;
-  const room = LIGHTS_BULB_ROOM * round(scale * (1 + LIGHTS_SIZE_SPREAD / 2));
+  const room = LIGHTS_BULB_ROOM * scale;
   if (span === 0) {
     return { width: 0, height: round(WIRE_INSET + room), scale, wire: "", hooks: [], bulbs: [] };
   }

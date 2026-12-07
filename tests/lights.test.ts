@@ -1,5 +1,5 @@
 import { twinkleSeconds } from "../src/lights-art";
-import { LIGHTS_SIZE_SPREAD, lightsLayout } from "../src/lights-layout";
+import { lightsLayout } from "../src/lights-layout";
 import {
   DEFAULT_LIGHTS_COLORS,
   DEFAULT_LIGHTS_SPACING,
@@ -101,7 +101,7 @@ describe("lights decoration", () => {
     const first = layout.bulbs[0];
     const bulb = bulbsOf()[0];
     expect(bulb?.getAttribute("transform")).toBe(
-      `translate(${first?.x} ${first?.y}) rotate(${first?.tilt}) scale(${Math.round(layout.scale * (1 - LIGHTS_SIZE_SPREAD / 2 + first!.size * LIGHTS_SIZE_SPREAD) * 100) / 100})`,
+      `translate(${first?.x} ${first?.y}) rotate(${first?.tilt}) scale(${layout.scale})`,
     );
     expect(bulb?.children).toHaveLength(4);
     expect(bulb?.children[2]?.getAttribute("fill")).toMatch(/^url\(#xmas-lights-\d+-glass-\d+\)$/);
@@ -184,17 +184,14 @@ describe("lights decoration", () => {
     }
   });
 
-  it("mixes two silhouettes while retaining the same socket", () => {
+  it("draws every bulb with the same silhouette and size", () => {
     mountLights();
     const bulbs = bulbsOf();
-    const glass = bulbs.map((bulb) => bulb.children[2]?.getAttribute("d"));
-    const types = [...new Set(glass)];
+    const scales = bulbs.map((bulb) => bulb.getAttribute("transform")?.match(/scale\(([^)]+)\)/)?.[1]);
 
-    expect(types).toHaveLength(2);
-    const smallerGroup = Math.min(...types.map((path) => glass.filter((item) => item === path).length));
-    expect(smallerGroup / bulbs.length).toBeGreaterThan(0.12);
-    expect(smallerGroup / bulbs.length).toBeLessThan(0.28);
-    expect(new Set(bulbs.map((bulb) => bulb.children[1]?.getAttribute("d"))).size).toBe(1);
+    expect(new Set(bulbs.map((bulb) => bulb.children[2]?.getAttribute("d"))).size).toBe(1);
+    expect(new Set(bulbs.map((bulb) => bulb.children[3]?.getAttribute("d"))).size).toBe(1);
+    expect(new Set(scales).size).toBe(1);
   });
 
   it("keeps a seeded subset steady and assigns independent timings to the others", () => {

@@ -1,5 +1,5 @@
 import { tint } from "./cap-paint";
-import { LIGHTS_SIZE_SPREAD, type LightsBulb, type LightsHook } from "./lights-layout";
+import type { LightsBulb, LightsHook } from "./lights-layout";
 import {
   BULB_GLASS_CENTER,
   BULB_GLASS_DEPTH,
@@ -12,8 +12,6 @@ import {
   BULB_GLINT_PATH,
   BULB_GLOW,
   BULB_GLOW_STOPS,
-  BULB_SHORT_GLASS_PATH,
-  BULB_SHORT_GLINT_PATH,
   BULB_SOCKET_PATH,
   BULB_SOCKET_STOPS,
   HOOK_COLOR,
@@ -149,11 +147,10 @@ export function drawBulb(
   paint: LightsPaint,
   twinkle: boolean,
 ): SVGGElement {
-  const size = round(scale * (1 - LIGHTS_SIZE_SPREAD / 2 + bulb.size * LIGHTS_SIZE_SPREAD));
   const animated = twinkle && !bulb.steady;
   const node = svgNode("g", {
     class: animated ? `${LIGHTS_BULB_CLASS} ${LIGHTS_TWINKLE_CLASS}` : LIGHTS_BULB_CLASS,
-    transform: `translate(${bulb.x} ${bulb.y}) rotate(${bulb.tilt}) scale(${size})`,
+    transform: `translate(${bulb.x} ${bulb.y}) rotate(${bulb.tilt}) scale(${scale})`,
   });
   node.style.color = color;
   if (animated) {
@@ -165,7 +162,7 @@ export function drawBulb(
     svgNode("ellipse", {
       class: LIGHTS_HALO_CLASS,
       cx: 0,
-      cy: bulb.short ? 6.4 : BULB_GLOW.cy,
+      cy: BULB_GLOW.cy,
       rx: BULB_GLOW.rx,
       ry: BULB_GLOW.ry,
       fill: paint.glow(colorIndex),
@@ -173,11 +170,11 @@ export function drawBulb(
     svgNode("path", { d: BULB_SOCKET_PATH, fill: paint.socket }),
     svgNode("path", {
       class: LIGHTS_GLASS_CLASS,
-      d: bulb.short ? BULB_SHORT_GLASS_PATH : BULB_GLASS_PATH,
+      d: BULB_GLASS_PATH,
       fill: paint.glass(colorIndex),
     }),
     svgNode("path", {
-      d: bulb.short ? BULB_SHORT_GLINT_PATH : BULB_GLINT_PATH,
+      d: BULB_GLINT_PATH,
       fill: BULB_GLINT_COLOR,
       opacity: BULB_GLINT_OPACITY,
     }),
