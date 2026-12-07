@@ -2,6 +2,23 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [1.1.0](https://github.com/x0jonatanfp/xmas-kit/compare/v1.0.1...v1.1.0) (2026-12-07)
+
+### Features
+
+* **caps:** añade formas de montículo, más lomos en paneles anchos y gotas variadas ([9a7e407](https://github.com/x0jonatanfp/xmas-kit/commit/9a7e40752c82e367f264a815ce90e4dfff416aca))
+* **caps:** suaviza el degradado de los montículos y lo matiza por panel ([08849ff](https://github.com/x0jonatanfp/xmas-kit/commit/08849ff60c56668fc5c4392da6067d5b119e2b5c))
+* **caps:** varía la silueta de los montículos y la fija por panel ([830ed6d](https://github.com/x0jonatanfp/xmas-kit/commit/830ed6d266a03c3a76a40482755b08c8fc272992))
+* **lights:** baraja los colores, añade otra bombilla y suaviza el parpadeo ([b6560ab](https://github.com/x0jonatanfp/xmas-kit/commit/b6560abb30428925788ff6598599a2645c9730cc))
+* **lights:** cuelga la guirnalda en arcos largos con bombillas iguales y grandes ([04ee23d](https://github.com/x0jonatanfp/xmas-kit/commit/04ee23dda0be63f239e81c176139b9ffe0145233))
+* **lights:** hace latir la guirnalda y el árbol al ritmo de un villancico ([e0b0802](https://github.com/x0jonatanfp/xmas-kit/commit/e0b0802803fe1f49932b23a01f843e6bf2b6ca5a))
+* **lights:** reparte la guirnalda en arcos de ancho y caída desiguales ([05a05fd](https://github.com/x0jonatanfp/xmas-kit/commit/05a05fdc832f0e5a11083d8be11bd469968503bd))
+
+### Bug Fixes
+
+* **layers:** recoloca las capas de los paneles que recortan al hacer scroll ([e7377a7](https://github.com/x0jonatanfp/xmas-kit/commit/e7377a798428d637d5f5440ffa5c3b5cd0ebaca8))
+* **lights:** mantiene la guirnalda y el árbol en el mismo compás ([1c8f7fa](https://github.com/x0jonatanfp/xmas-kit/commit/1c8f7fa111c46bdaf390e9ad8712e818b1302056))
+
 ## [1.0.1](https://github.com/x0jonatanfp/xmas-kit/compare/v1.0.0...v1.0.1) (2026-12-02)
 
 ### Bug Fixes
