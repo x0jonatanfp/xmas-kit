@@ -1,7 +1,7 @@
 import { createAnchoredLayers, placeLayer, type AnchoredLayer } from "../anchored-layers";
 import { clipsContent, type StyledElement } from "../element-layer";
 import { LAYER_ORDER } from "../layers";
-import { carolDelayMs } from "../lights-rhythm";
+import { carolDelayMs, syncCarolPhase } from "../lights-rhythm";
 import {
   DEFAULT_TREE_BAUBLE_COLORS,
   DEFAULT_TREE_FOLIAGE,
@@ -112,6 +112,7 @@ function paletteOf(colors: TreeColors = {}): TreePalette {
 
 function buildTree(palette: TreePalette): SVGSVGElement {
   const svg = svgNode("svg", { viewBox: TREE_VIEWBOX, "aria-hidden": "true", focusable: "false" });
+  svg.addEventListener("animationstart", syncCarolPhase);
   const tiers = TREE_TIERS.map((tier, index) => [
     svgNode("path", { d: tier.body, fill: palette.foliage[index] ?? DEFAULT_TREE_FOLIAGE[index] ?? "" }),
     svgNode("path", { d: tier.shade, fill: TREE_SHADE_COLOR, opacity: TREE_SHADE_OPACITY }),

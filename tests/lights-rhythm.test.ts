@@ -1,4 +1,4 @@
-import { CAROL_DURATION_MS, CAROL_HITS, carolDelayMs, carolKeyframes } from "../src/lights-rhythm";
+import { CAROL_DURATION_MS, CAROL_HITS, carolDelayMs, carolKeyframes, syncCarolPhase } from "../src/lights-rhythm";
 
 describe("carol rhythm", () => {
   it("plays three, three and five notes at 120 beats per minute with a held ending", () => {
@@ -18,6 +18,35 @@ describe("carol rhythm", () => {
     expect(delays(8)).toEqual([0, 0, 55, 55, 110, 110, 165, 165]);
     expect(delays(9)).toEqual([0, 0, 0, 55, 55, 110, 110, 165, 165]);
     expect(delays(49)).toEqual(delays(49));
+  });
+
+  it("compensates for lights created in different frames and those restarted by a media change", () => {
+    const early = document.createElementNS("http://www.w3.org/2000/svg", "g");
+    const late = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+    const animationName = "xmas-lights-twinkle";
+    early.addEventListener("animationstart", syncCarolPhase);
+    late.addEventListener("animationstart", syncCarolPhase);
+    let elapsed = 1200;
+    Object.defineProperty(early, "getAnimations", {
+      value: () => [{ animationName, startTime: elapsed }],
+    });
+    const start = (element: SVGElement, animation?: { startTime: number }) =>
+      element.dispatchEvent(Object.assign(new Event("animationstart"), { animationName, animation }));
+
+    start(early);
+    start(late, { startTime: 10550 });
+    expect(early.style.getPropertyValue("--xmas-carol-phase")).toBe("1200ms");
+    expect(late.style.getPropertyValue("--xmas-carol-phase")).toBe("2550ms");
+
+    const phaseAt = (element: SVGElement, started: number) => {
+      const phaseOffset = parseFloat(element.style.getPropertyValue("--xmas-carol-phase"));
+      return (12000 - started + phaseOffset) % CAROL_DURATION_MS;
+    };
+    expect(phaseAt(early, 1200)).toBe(phaseAt(late, 10550));
+
+    elapsed = 10900;
+    start(early);
+    expect(phaseAt(early, elapsed)).toBe(phaseAt(late, 10550));
   });
 
   it.each([0.45, 0.1])("rises quickly on every note and loops smoothly from opacity %s", (dim) => {

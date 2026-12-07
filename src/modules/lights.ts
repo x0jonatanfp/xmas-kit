@@ -7,7 +7,7 @@ import {
 import { LAYER_ORDER } from "../layers";
 import { lightsLayout } from "../lights-layout";
 import { lightsColors } from "../lights-pattern";
-import { carolDelayMs } from "../lights-rhythm";
+import { carolDelayMs, syncCarolPhase } from "../lights-rhythm";
 import { createSiblingLayer, type SiblingLayer } from "../sibling-layer";
 import {
   createPaint,
@@ -137,6 +137,7 @@ export function createLightsDecoration(options: LightsOptions = {}): LightsDecor
     const strands = createWire(wireColor);
     const colors = createPaint(`xmas-lights-${garlandSequence}`, palette);
     const bulbs = document.createElementNS(SVG_NAMESPACE, "g");
+    bulbs.addEventListener("animationstart", syncCarolPhase);
     svg.append(colors.defs, strands.shadow, strands.wire, strands.twist, strands.hooks, bulbs);
     root = svg;
     wire = strands;

@@ -23,6 +23,23 @@ export function carolDelayMs(index: number, count: number): number {
   return Math.floor(index * WAVE_GROUPS / count) * WAVE_STEP_MS;
 }
 
+export function syncCarolPhase(event: AnimationEvent): void {
+  if (
+    !(event.target instanceof SVGElement) ||
+    (event.animationName !== "xmas-lights-twinkle" && event.animationName !== "xmas-lights-glow")
+  ) {
+    return;
+  }
+  const animation = (event as AnimationEvent & { animation?: CSSAnimation }).animation ??
+    event.target.getAnimations?.().find((item) =>
+      "animationName" in item && item.animationName === event.animationName,
+    );
+  if (typeof animation?.startTime === "number") {
+    const phase = animation.startTime % CAROL_DURATION_MS;
+    event.target.style.setProperty("--xmas-carol-phase", `${phase}ms`);
+  }
+}
+
 export function carolKeyframes(dim: number): string {
   const frame = (beat: number, opacity: number) =>
     `${Number((beat * 100 / CYCLE_BEATS).toFixed(4))}%{opacity:${opacity}}`;

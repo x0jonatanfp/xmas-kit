@@ -64,7 +64,7 @@ describe("stylesheet", () => {
     expect(reduce).not.toContain("xmas-lights-twinkle");
     expect(reduce).not.toContain("xmas-lights-glow");
     expect(css).not.toContain("xmas-lights-flicker");
-    expect(optIn).toContain("8000ms ease-in-out var(--xmas-twinkle-delay) infinite backwards");
+    expect(optIn).toContain("8000ms ease-in-out calc(var(--xmas-twinkle-delay) - 8000ms - var(--xmas-carol-phase, 0ms))");
   });
 
   it("keeps every light visibly lit at the bottom of its twinkle", () => {
