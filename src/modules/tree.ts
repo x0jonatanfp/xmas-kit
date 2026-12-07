@@ -1,6 +1,7 @@
 import { createAnchoredLayers, placeLayer, type AnchoredLayer } from "../anchored-layers";
 import { clipsContent, type StyledElement } from "../element-layer";
 import { LAYER_ORDER } from "../layers";
+import { carolDelayMs } from "../lights-rhythm";
 import {
   DEFAULT_TREE_BAUBLE_COLORS,
   DEFAULT_TREE_FOLIAGE,
@@ -73,7 +74,6 @@ export const TREE_GROUND_SINK = 3;
 export const TREE_UNDER_CAP_Z_INDEX = LAYER_ORDER.caps - 1;
 
 const SVG_NAMESPACE = "http://www.w3.org/2000/svg";
-const TWINKLE_STEPS = [0, 0.9, 1.8];
 const ALIGNS: readonly TreeAlign[] = ["start", "center", "end"];
 const REPLACED_SELECTOR = "img, svg, video, canvas, picture, input";
 
@@ -139,18 +139,25 @@ function buildTree(palette: TreePalette): SVGSVGElement {
       opacity: TREE_BAUBLE_SHINE.opacity,
     }),
   ]);
-  const lights = TREE_LIGHTS.map((spot, index) => {
+  const lights = TREE_LIGHTS.map((spot) => {
     const light = svgNode("g", { class: TREE_LIGHT_CLASS });
-    light.style.animationDelay = `${TWINKLE_STEPS[index % TWINKLE_STEPS.length] ?? 0}s`;
+    light.style.setProperty("--xmas-twinkle-delay", `${carolDelayMs(spot.row, TREE_TIERS.length)}ms`);
     light.append(
       svgNode("circle", {
         cx: spot.x,
         cy: spot.y,
         r: TREE_LIGHT_HALO.r,
+        class: "xmas-tree-light-halo",
         fill: palette.lights,
-        opacity: TREE_LIGHT_HALO.opacity,
+        "fill-opacity": TREE_LIGHT_HALO.opacity,
       }),
-      svgNode("circle", { cx: spot.x, cy: spot.y, r: TREE_LIGHT_CORE_RADIUS, fill: palette.lights }),
+      svgNode("circle", {
+        cx: spot.x,
+        cy: spot.y,
+        r: TREE_LIGHT_CORE_RADIUS,
+        class: "xmas-tree-light-core",
+        fill: palette.lights,
+      }),
     );
     return light;
   });

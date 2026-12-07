@@ -66,22 +66,6 @@ describe("lights layout", () => {
     }
   });
 
-  it("gives bulbs independent phase and tempo values in range", () => {
-    const { bulbs } = lightsLayout(1280, 36);
-
-    for (const bulb of bulbs) {
-      expect(bulb.phase).toBeGreaterThanOrEqual(0);
-      expect(bulb.phase).toBeLessThan(1);
-      expect(bulb.tempo).toBeGreaterThanOrEqual(0);
-      expect(bulb.tempo).toBeLessThan(1);
-    }
-    for (let index = 1; index < bulbs.length; index += 1) {
-      expect(bulbs[index]!.phase).not.toBe(bulbs[index - 1]!.phase);
-      expect(bulbs[index]!.tempo).not.toBe(bulbs[index - 1]!.tempo);
-    }
-    expect(new Set(bulbs.map((bulb) => bulb.phase)).size).toBeGreaterThan(bulbs.length * 0.8);
-  });
-
   it("follows the local cable angle with at most two degrees of jitter", () => {
     const { wire, bulbs } = lightsLayout(130, MIN_BULB_SPACING);
     const wireXs = xs(wire);

@@ -58,12 +58,13 @@ describe("stylesheet", () => {
     const reduce = css.slice(css.indexOf("@media (prefers-reduced-motion:reduce)"));
 
     expect(optIn).toContain("xmas-lights-twinkle");
-    expect(optIn).toContain("xmas-tree-twinkle");
+    expect(optIn).toContain(".xmas-tree-light-core{animation:xmas-lights-twinkle");
+    expect(optIn).toContain(".xmas-tree-light-halo{animation:xmas-lights-glow");
     expect(reduce).toContain(".xmas-cap-layer{animation:none}");
     expect(reduce).not.toContain("xmas-lights-twinkle");
     expect(reduce).not.toContain("xmas-lights-glow");
     expect(css).not.toContain("xmas-lights-flicker");
-    expect(optIn).toContain("var(--xmas-twinkle-duration) ease-in-out var(--xmas-twinkle-delay)");
+    expect(optIn).toContain("8000ms ease-in-out var(--xmas-twinkle-delay) infinite backwards");
   });
 
   it("keeps every light visibly lit at the bottom of its twinkle", () => {
@@ -73,9 +74,8 @@ describe("stylesheet", () => {
       return Math.min(...[...frames.matchAll(/opacity:([\d.]+)/g)].map((match) => Number(match[1])));
     };
 
-    expect(lowest("xmas-lights-twinkle")).toBe(0.9);
-    expect(lowest("xmas-tree-twinkle")).toBe(0.55);
-    expect(lowest("xmas-lights-glow")).toBe(0.55);
+    expect(lowest("xmas-lights-twinkle")).toBe(0.45);
+    expect(lowest("xmas-lights-glow")).toBe(0.1);
   });
 
   it("drops the hat fold when the hat is too small to show it", () => {

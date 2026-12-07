@@ -110,12 +110,16 @@ describe("tree decoration", () => {
     expect(tiers).toEqual([...DEFAULT_TREE_FOLIAGE].reverse());
   });
 
-  it("twinkles the lights out of step", () => {
+  it("passes the carol pulse down the three lit rows", () => {
     mountTree();
 
-    const delays = lightsOf().map((light) => light.style.animationDelay);
+    const delays = lightsOf().map((light) => light.style.getPropertyValue("--xmas-twinkle-delay"));
     expect(lightsOf()).toHaveLength(TREE_LIGHTS.length);
-    expect(delays.slice(0, 4)).toEqual(["0s", "0.9s", "1.8s", "0s"]);
+    expect(delays).toEqual(["0ms", "55ms", "55ms", "55ms", "110ms", "110ms", "110ms"]);
+    for (const light of lightsOf()) {
+      expect(light.querySelector(".xmas-tree-light-core")).not.toBeNull();
+      expect(light.querySelector(".xmas-tree-light-halo")?.getAttribute("fill-opacity")).toBe("0.22");
+    }
   });
 
   it("takes its colours from the options", () => {

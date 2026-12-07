@@ -12,8 +12,8 @@ Status: published on npm and MIT licensed. The only runtime is the browser: no f
 | --- | --- |
 | `snow` | One fixed canvas of falling snow in depth layers. It pauses when the tab is hidden and thins itself out if frames get slow. |
 | `caps` | A mound of snow resting on top of every element you mark, following its width and its top corner radius. |
-| `lights` | A garland that hangs from the top of the window or from an element, with bulbs that twinkle at their own pace. |
-| `tree` | A small tree planted on the top edge of an element, or fixed in a corner of the window. |
+| `lights` | A garland that hangs from the top of the window or from an element, with bulbs that pulse in a wave to a carol rhythm. |
+| `tree` | A small tree planted on the top edge of an element, or fixed in a corner of the window. Its lights pulse from top to bottom to the same carol rhythm as the garland. |
 | `hat` | A Santa hat that sits on the corner of your logo and scales with it. |
 | `toggle` | A floating button that turns everything off and remembers the choice. |
 
@@ -100,10 +100,10 @@ New matching elements are picked up automatically and the snow follows their wid
 | Option | Default | Meaning |
 | --- | --- | --- |
 | `target` | none | Selector of the element the garland hangs from. Without it the garland is fixed to the top of the window. |
-| `colors` | `#ff6b5e`, `#ffc65a`, `#6fd48a`, `#8fd0ff` | Bulb colours, used in turn. |
+| `colors` | `#ff6b5e`, `#ffc65a`, `#6fd48a`, `#8fd0ff` | Bulb colours, shuffled with no more than two alike in a row. |
 | `wireColor` | `"#5b6f88"` | Colour of the wire. |
 | `spacing` | `26` | Pixels between bulbs, never below 26. |
-| `twinkle` | `true` | Each bulb twinkles with its own timing. |
+| `twinkle` | `true` | The bulbs pulse in four groups to the rhythm of “Jingle Bells”, without audio. Set to `false` for steady lights. |
 | `zIndex` | `2` | Stacking order. |
 
 ### `tree`

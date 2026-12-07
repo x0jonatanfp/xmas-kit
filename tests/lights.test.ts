@@ -1,4 +1,4 @@
-import { twinkleSeconds } from "../src/lights-art";
+import { carolDelayMs } from "../src/lights-rhythm";
 import { lightsLayout } from "../src/lights-layout";
 import {
   DEFAULT_LIGHTS_COLORS,
@@ -103,8 +103,8 @@ describe("lights decoration", () => {
     expect(bulb?.getAttribute("transform")).toBe(
       `translate(${first?.x} ${first?.y}) rotate(${first?.tilt}) scale(${layout.scale})`,
     );
-    expect(bulb?.children).toHaveLength(4);
-    expect(bulb?.children[2]?.getAttribute("fill")).toMatch(/^url\(#xmas-lights-\d+-glass-\d+\)$/);
+    expect(bulb?.children).toHaveLength(3);
+    expect(bulb?.children[2]?.children[0]?.getAttribute("fill")).toMatch(/^url\(#xmas-lights-\d+-glass-\d+\)$/);
   });
 
   it("lights every bulb with a soft glow in its own colour", () => {
@@ -117,13 +117,13 @@ describe("lights decoration", () => {
       const color = DEFAULT_LIGHTS_COLORS.find((item) => rgbOf(item) === bulb.style.color);
       expect(color).toBeDefined();
       const glowId = halo?.getAttribute("fill")?.match(/^url\(#(.+)\)$/)?.[1] ?? "";
-      const glassId = bulb.children[2]?.getAttribute("fill")?.match(/^url\(#(.+)\)$/)?.[1] ?? "";
+      const glassId = bulb.children[2]?.children[0]?.getAttribute("fill")?.match(/^url\(#(.+)\)$/)?.[1] ?? "";
       expect(glassId).toBe(glowId.replace("-glow-", "-glass-"));
       const stops = Array.from(document.getElementById(glowId)?.querySelectorAll("stop") ?? []);
       expect(stops.map((stop) => stop.getAttribute("stop-color"))).toEqual(Array(3).fill(color));
       expect(stops.map((stop) => Number(stop.getAttribute("stop-opacity")))).toEqual([0.5, 0.2, 0]);
       expect(document.getElementById(glassId)?.children[1]?.getAttribute("stop-color")).toBe(color);
-      expect(bulb.children[3]?.getAttribute("fill")).toBe("#ffffff");
+      expect(bulb.children[2]?.children[1]?.getAttribute("fill")).toBe("#ffffff");
     }
   });
 
@@ -189,37 +189,19 @@ describe("lights decoration", () => {
     const bulbs = bulbsOf();
     const scales = bulbs.map((bulb) => bulb.getAttribute("transform")?.match(/scale\(([^)]+)\)/)?.[1]);
 
-    expect(new Set(bulbs.map((bulb) => bulb.children[2]?.getAttribute("d"))).size).toBe(1);
-    expect(new Set(bulbs.map((bulb) => bulb.children[3]?.getAttribute("d"))).size).toBe(1);
+    expect(new Set(bulbs.map((bulb) => bulb.children[2]?.children[0]?.getAttribute("d"))).size).toBe(1);
+    expect(new Set(bulbs.map((bulb) => bulb.children[2]?.children[1]?.getAttribute("d"))).size).toBe(1);
     expect(new Set(scales).size).toBe(1);
   });
 
-  it("keeps a seeded subset steady and assigns independent timings to the others", () => {
+  it("assigns the delay for each of the four sections to every animated bulb", () => {
     mountLights();
     const bulbs = bulbsOf();
-    const layout = lightsLayout(1024, DEFAULT_SPACING);
-    const steady = bulbs.filter((bulb) => !bulb.classList.contains(LIGHTS_TWINKLE_CLASS));
 
-    expect(steady.length / bulbs.length).toBeGreaterThan(0.17);
-    expect(steady.length / bulbs.length).toBeLessThan(0.33);
-    const durations = new Set<number>();
-    bulbs.forEach((bulb, index) => {
-      const info = layout.bulbs[index]!;
-      const duration = bulb.style.getPropertyValue("--xmas-twinkle-duration");
-      const delay = bulb.style.getPropertyValue("--xmas-twinkle-delay");
-      if (info.steady) {
-        expect([duration, delay]).toEqual(["", ""]);
-      } else {
-        const timing = twinkleSeconds(info);
-        expect([duration, delay]).toEqual([`${timing.duration}s`, `${timing.delay}s`]);
-        expect(timing.duration).toBeGreaterThanOrEqual(3.5);
-        expect(timing.duration).toBeLessThanOrEqual(7);
-        expect(timing.delay).toBeGreaterThanOrEqual(-timing.duration);
-        expect(timing.delay).toBeLessThanOrEqual(0);
-        durations.add(timing.duration);
-      }
-    });
-    expect(durations.size).toBeGreaterThan(12);
+    expect(bulbs.every((bulb) => bulb.classList.contains(LIGHTS_TWINKLE_CLASS))).toBe(true);
+    const delays = bulbs.map((bulb) => bulb.style.getPropertyValue("--xmas-twinkle-delay"));
+    expect(delays).toEqual(bulbs.map((_, index) => `${carolDelayMs(index, bulbs.length)}ms`));
+    expect([...new Set(delays)]).toEqual(["0ms", "55ms", "110ms", "165ms"]);
   });
 
   it("leaves every bulb and halo visible and still when the twinkle is off", () => {
@@ -228,9 +210,9 @@ describe("lights decoration", () => {
     expect(layerOf()?.className).toBe(`${LIGHTS_LAYER_CLASS} ${LIGHTS_STILL_CLASS}`);
     expect(layerOf()?.querySelectorAll(`.${LIGHTS_TWINKLE_CLASS}`)).toHaveLength(0);
     for (const bulb of bulbsOf()) {
-      expect(bulb.style.getPropertyValue("--xmas-twinkle-duration")).toBe("");
+      expect(bulb.style.getPropertyValue("--xmas-twinkle-delay")).toBe("");
       expect(bulb.querySelector(`.${LIGHTS_HALO_CLASS}`)?.getAttribute("fill")).toMatch(/^url/);
-      expect(bulb.children[2]?.getAttribute("fill")).toMatch(/^url/);
+      expect(bulb.children[2]?.children[0]?.getAttribute("fill")).toMatch(/^url/);
     }
   });
 
@@ -272,7 +254,7 @@ describe("lights decoration", () => {
 
   it("redraws when the page is resized", () => {
     mountLights();
-    const appearance = (bulb: SVGGElement) => [bulb.style.color, bulb.children[2]?.getAttribute("d")];
+    const appearance = (bulb: SVGGElement) => [bulb.style.color, bulb.children[2]?.children[0]?.getAttribute("d")];
     const before = bulbsOf().map(appearance);
 
     setViewport(320);

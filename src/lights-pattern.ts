@@ -1,4 +1,4 @@
-export function bulbSample(index: number, seed: number): number {
+function bulbSample(index: number, seed: number): number {
   let bits = Math.imul((index + 1) ^ seed, 0x45d9f3b);
   bits = Math.imul(bits ^ (bits >>> 16), 0x45d9f3b);
   return ((bits ^ (bits >>> 16)) >>> 0) / 4294967296;

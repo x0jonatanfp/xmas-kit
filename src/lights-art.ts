@@ -32,11 +32,8 @@ export const LIGHTS_HALO_CLASS = "xmas-lights-halo";
 export const LIGHTS_TWINKLE_CLASS = "xmas-lights-bulb--twinkle";
 const LIGHTS_GLASS_CLASS = "xmas-lights-glass";
 export const LIGHTS_WIRE_CLASS = "xmas-lights-wire";
-export const LIGHTS_MIN_SECONDS = 3.5;
-export const LIGHTS_SECONDS_SPREAD = 3.5;
 
 const SVG_NAMESPACE = "http://www.w3.org/2000/svg";
-const PRECISION = 100;
 
 type Attributes = Record<string, string | number>;
 
@@ -49,10 +46,6 @@ export function svgNode<K extends keyof SVGElementTagNameMap>(
     node.setAttribute(name, String(value));
   }
   return node;
-}
-
-function round(value: number): number {
-  return Math.round(value * PRECISION) / PRECISION;
 }
 
 function stop(offset: number, color: string, opacity = 1): SVGStopElement {
@@ -134,30 +127,27 @@ export function drawWire(nodes: WireNodes, d: string, hooks: readonly LightsHook
   nodes.hooks.setAttribute("d", hooks.map((hook) => hookPath(hook.x, hook.y)).join(" "));
 }
 
-export function twinkleSeconds(bulb: LightsBulb): { duration: number; delay: number } {
-  const duration = round(LIGHTS_MIN_SECONDS + bulb.tempo * LIGHTS_SECONDS_SPREAD);
-  return { duration, delay: round(-bulb.phase * duration) };
-}
-
 export function drawBulb(
   bulb: LightsBulb,
   colorIndex: number,
   scale: number,
   color: string,
   paint: LightsPaint,
-  twinkle: boolean,
+  delayMs: number | null,
 ): SVGGElement {
-  const animated = twinkle && !bulb.steady;
   const node = svgNode("g", {
-    class: animated ? `${LIGHTS_BULB_CLASS} ${LIGHTS_TWINKLE_CLASS}` : LIGHTS_BULB_CLASS,
+    class: delayMs !== null ? `${LIGHTS_BULB_CLASS} ${LIGHTS_TWINKLE_CLASS}` : LIGHTS_BULB_CLASS,
     transform: `translate(${bulb.x} ${bulb.y}) rotate(${bulb.tilt}) scale(${scale})`,
   });
   node.style.color = color;
-  if (animated) {
-    const timing = twinkleSeconds(bulb);
-    node.style.setProperty("--xmas-twinkle-duration", `${timing.duration}s`);
-    node.style.setProperty("--xmas-twinkle-delay", `${timing.delay}s`);
+  if (delayMs !== null) {
+    node.style.setProperty("--xmas-twinkle-delay", `${delayMs}ms`);
   }
+  const glass = svgNode("g", { class: LIGHTS_GLASS_CLASS });
+  glass.append(
+    svgNode("path", { d: BULB_GLASS_PATH, fill: paint.glass(colorIndex) }),
+    svgNode("path", { d: BULB_GLINT_PATH, fill: BULB_GLINT_COLOR, opacity: BULB_GLINT_OPACITY }),
+  );
   node.append(
     svgNode("ellipse", {
       class: LIGHTS_HALO_CLASS,
@@ -168,16 +158,7 @@ export function drawBulb(
       fill: paint.glow(colorIndex),
     }),
     svgNode("path", { d: BULB_SOCKET_PATH, fill: paint.socket }),
-    svgNode("path", {
-      class: LIGHTS_GLASS_CLASS,
-      d: BULB_GLASS_PATH,
-      fill: paint.glass(colorIndex),
-    }),
-    svgNode("path", {
-      d: BULB_GLINT_PATH,
-      fill: BULB_GLINT_COLOR,
-      opacity: BULB_GLINT_OPACITY,
-    }),
+    glass,
   );
   return node;
 }

@@ -12,8 +12,8 @@ Estado: publicada en npm y con licencia MIT. El único entorno es el navegador: 
 | --- | --- |
 | `snow` | Un único canvas fijo con nieve en capas de profundidad. Se pausa con la pestaña oculta y baja la cantidad de copos si los fotogramas se alargan. |
 | `caps` | Un montículo de nieve apoyado sobre cada elemento que marques, que sigue su ancho y el radio de sus esquinas superiores. |
-| `lights` | Una guirnalda que cuelga del borde superior de la ventana o de un elemento, con bombillas que parpadean cada una a su ritmo. |
-| `tree` | Un árbol pequeño plantado sobre el borde superior de un elemento, o fijo en una esquina de la ventana. |
+| `lights` | Una guirnalda que cuelga del borde superior de la ventana o de un elemento, con un pulso de luz que recorre las bombillas al ritmo de un villancico. |
+| `tree` | Un árbol pequeño plantado sobre el borde superior de un elemento, o fijo en una esquina de la ventana. Sus luces pulsan de arriba abajo con el mismo compás que la guirnalda. |
 | `hat` | Un gorro de Papá Noel que se apoya en la esquina de tu logo y escala con él. |
 | `toggle` | Un botón flotante que apaga todo y recuerda la elección. |
 
@@ -100,10 +100,10 @@ Los elementos nuevos que coincidan se detectan solos y la nieve sigue su ancho c
 | Opción | Por defecto | Qué hace |
 | --- | --- | --- |
 | `target` | ninguno | Selector del elemento del que cuelga la guirnalda. Sin él, queda fija en el borde superior de la ventana. |
-| `colors` | `#ff6b5e`, `#ffc65a`, `#6fd48a`, `#8fd0ff` | Colores de las bombillas, usados por turnos. |
+| `colors` | `#ff6b5e`, `#ffc65a`, `#6fd48a`, `#8fd0ff` | Colores de las bombillas, mezclados sin más de dos iguales seguidos. |
 | `wireColor` | `"#5b6f88"` | Color del cable. |
 | `spacing` | `26` | Píxeles entre bombillas, nunca menos de 26. |
-| `twinkle` | `true` | Cada bombilla parpadea con su propio ritmo. |
+| `twinkle` | `true` | Las bombillas pulsan en cuatro grupos al ritmo de «Jingle Bells», sin audio. Usa `false` para dejarlas encendidas y fijas. |
 | `zIndex` | `2` | Orden de apilado. |
 
 ### `tree`

@@ -1,4 +1,5 @@
 import { LAYER_ORDER } from "./layers";
+import { CAROL_DURATION_MS, carolKeyframes } from "./lights-rhythm";
 
 export const STYLE_MARKER = "data-xmas-kit";
 
@@ -46,13 +47,11 @@ const STYLES = `
   filter:drop-shadow(0 2px 4px rgb(2 6 23 / 35%));
 }
 @media (prefers-reduced-motion:no-preference){
-  .xmas-lights-bulb--twinkle .xmas-lights-glass{animation:xmas-lights-twinkle var(--xmas-twinkle-duration) ease-in-out var(--xmas-twinkle-delay) infinite}
-  .xmas-lights-bulb--twinkle .xmas-lights-halo{animation:xmas-lights-glow var(--xmas-twinkle-duration) ease-in-out var(--xmas-twinkle-delay) infinite}
-  .xmas-tree-light{animation:xmas-tree-twinkle 2.8s ease-in-out infinite}
+  .xmas-lights-bulb--twinkle .xmas-lights-glass,.xmas-tree-light-core{animation:xmas-lights-twinkle ${CAROL_DURATION_MS}ms ease-in-out var(--xmas-twinkle-delay) infinite backwards}
+  .xmas-lights-bulb--twinkle .xmas-lights-halo,.xmas-tree-light-halo{animation:xmas-lights-glow ${CAROL_DURATION_MS}ms ease-in-out var(--xmas-twinkle-delay) infinite backwards}
 }
-@keyframes xmas-lights-twinkle{0%,100%{opacity:1}55%{opacity:0.9}}
-@keyframes xmas-lights-glow{0%,100%{opacity:1}55%{opacity:0.55}}
-@keyframes xmas-tree-twinkle{0%,100%{opacity:1}45%{opacity:0.55}72%{opacity:0.9}}
+@keyframes xmas-lights-twinkle{${carolKeyframes(0.45)}}
+@keyframes xmas-lights-glow{${carolKeyframes(0.1)}}
 .xmas-toggle{
   position:fixed;
   display:grid;

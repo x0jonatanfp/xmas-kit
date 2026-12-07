@@ -7,6 +7,7 @@ import {
 import { LAYER_ORDER } from "../layers";
 import { lightsLayout } from "../lights-layout";
 import { lightsColors } from "../lights-pattern";
+import { carolDelayMs } from "../lights-rhythm";
 import { createSiblingLayer, type SiblingLayer } from "../sibling-layer";
 import {
   createPaint,
@@ -106,7 +107,8 @@ export function createLightsDecoration(options: LightsOptions = {}): LightsDecor
     group.replaceChildren(
       ...layout.bulbs.map((bulb, index) => {
         const color = colors[index]!;
-        return drawBulb(bulb, color, layout.scale, palette[color]!, strand, twinkle);
+        const delay = twinkle ? carolDelayMs(index, layout.bulbs.length) : null;
+        return drawBulb(bulb, color, layout.scale, palette[color]!, strand, delay);
       }),
     );
     if (sibling && target) {

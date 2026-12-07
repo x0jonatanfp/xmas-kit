@@ -1,12 +1,7 @@
-import { bulbSample } from "./lights-pattern";
-
 export interface LightsBulb {
   x: number;
   y: number;
-  phase: number;
-  tempo: number;
   tilt: number;
-  steady: boolean;
 }
 
 export interface LightsHook {
@@ -117,9 +112,6 @@ function bulbPositions(span: number, gap: number, wire: LightsHook[]): LightsBul
     bulbs.push({
       x,
       y: round(y),
-      phase: bulbSample(index, 0x3b56),
-      tempo: bulbSample(index, 0x5ca7),
-      steady: bulbSample(index, 0xa307) < 0.25,
       tilt: round(tangent + jitter),
     });
   }

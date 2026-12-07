@@ -57,14 +57,14 @@ export const TREE_BAUBLES: TreeSpot[] = [
 export const TREE_BAUBLE_RADIUS = 2.2;
 export const TREE_BAUBLE_SHINE = { dx: -0.7, dy: -0.7, r: 0.7, opacity: 0.6 };
 
-export const TREE_LIGHTS: TreeSpot[] = [
-  { x: 35.5, y: 24 },
-  { x: 30.5, y: 37 },
-  { x: 24.5, y: 41 },
-  { x: 40, y: 44.5 },
-  { x: 31, y: 60 },
-  { x: 16, y: 63 },
-  { x: 47, y: 64.5 },
+export const TREE_LIGHTS = [
+  { x: 35.5, y: 24, row: 0 },
+  { x: 30.5, y: 37, row: 1 },
+  { x: 24.5, y: 41, row: 1 },
+  { x: 40, y: 44.5, row: 1 },
+  { x: 31, y: 60, row: 2 },
+  { x: 16, y: 63, row: 2 },
+  { x: 47, y: 64.5, row: 2 },
 ];
 export const TREE_LIGHT_CORE_RADIUS = 1.5;
 export const TREE_LIGHT_HALO = { r: 2.8, opacity: 0.22 };
