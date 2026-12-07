@@ -44,19 +44,24 @@ describe("lights layout", () => {
     expect(layout.hooks).toEqual([]);
   });
 
-  it("spaces the bulbs along the wire", () => {
-    const layout = lightsLayout(360, 36);
+  it("varies the bulb spacing within eight percent of the nominal positions", () => {
+    const gap = 36;
+    const { bulbs } = lightsLayout(360, gap);
 
-    expect(layout.bulbs).toHaveLength(10);
-    expect(layout.bulbs[0]?.x).toBe(18);
-    expect(layout.bulbs[1]?.x).toBe(54);
-    expect(layout.bulbs.at(-1)?.x).toBe(342);
+    expect(bulbs).toHaveLength(10);
+    const offsets = bulbs.map((bulb, index) => bulb.x - gap * (index + 0.5));
+    expect(offsets.every((offset) => Math.abs(offset) <= gap * 0.08)).toBe(true);
+    expect(new Set(offsets).size).toBeGreaterThan(1);
   });
 
   it("never packs the bulbs closer than the minimum spacing", () => {
-    const tight = lightsLayout(1000, 4);
-
-    expect(tight.bulbs[1]!.x - tight.bulbs[0]!.x).toBeGreaterThanOrEqual(MIN_BULB_SPACING);
+    for (const spacing of [4, 14, 14.5, 16, 22]) {
+      const { bulbs } = lightsLayout(1000, spacing);
+      expect(bulbs.length).toBeGreaterThan(1);
+      for (let index = 1; index < bulbs.length; index += 1) {
+        expect(bulbs[index]!.x - bulbs[index - 1]!.x).toBeGreaterThanOrEqual(MIN_BULB_SPACING);
+      }
+    }
   });
 
   it("never lets neighbouring bulbs share a phase or a tempo", () => {
@@ -91,6 +96,33 @@ describe("lights layout", () => {
     expect(layout.hooks.map((hook) => hook.x)).toEqual([...new Set(peaks)]);
   });
 
+  it("varies arc width and sag while reserving room below the deepest arc", () => {
+    const layout = lightsLayout(1280, 22);
+    const wireXs = xs(layout.wire);
+    const wireYs = ys(layout.wire);
+    const widths = layout.hooks.slice(1).map((hook, index) => hook.x - layout.hooks[index]!.x);
+    const bottoms = layout.hooks.slice(1).map((hook, index) => Math.max(
+      ...wireYs.filter((_, point) => wireXs[point]! > layout.hooks[index]!.x && wireXs[point]! < hook.x),
+    ));
+
+    expect(Math.max(...widths) - Math.min(...widths)).toBeGreaterThan(10);
+    expect(Math.max(...bottoms) - Math.min(...bottoms)).toBeGreaterThan(4);
+    expect(layout.height - Math.max(...bottoms)).toBeGreaterThanOrEqual(LIGHTS_BULB_ROOM * layout.scale);
+  });
+
+  it("keeps a single arc on a narrow span", () => {
+    const layout = lightsLayout(90, 22);
+
+    expect(layout.hooks).toEqual([{ x: 0, y: WIRE_INSET }, { x: 90, y: WIRE_INSET }]);
+    expect(Math.max(...ys(layout.wire))).toBeGreaterThan(WIRE_INSET);
+    expect(layout.bulbs).toHaveLength(4);
+  });
+
+  it("changes bulb scale at the narrow-width threshold", () => {
+    expect(lightsLayout(LIGHTS_NARROW_WIDTH - 1, 22).scale).toBe(LIGHTS_NARROW_SCALE);
+    expect(lightsLayout(LIGHTS_NARROW_WIDTH, 22).scale).toBe(LIGHTS_WIDE_SCALE);
+  });
+
   it("shrinks the bulbs and the sag on narrow screens", () => {
     const narrow = lightsLayout(LIGHTS_NARROW_WIDTH - 90, 36);
     const wide = lightsLayout(1280, 36);
@@ -116,6 +148,11 @@ describe("lights layout", () => {
     for (const bulb of layout.bulbs) {
       expect(bulb.y).toBeGreaterThanOrEqual(Math.min(...wireYs));
       expect(bulb.y).toBeLessThanOrEqual(Math.max(...wireYs) + 0.01);
+      const right = wireXs.findIndex((x) => x >= bulb.x);
+      expect(right).toBeGreaterThan(0);
+      const share = (bulb.x - wireXs[right - 1]!) / (wireXs[right]! - wireXs[right - 1]!);
+      const wireY = wireYs[right - 1]! + share * (wireYs[right]! - wireYs[right - 1]!);
+      expect(Math.abs(bulb.y - wireY)).toBeLessThanOrEqual(0.0051);
     }
   });
 

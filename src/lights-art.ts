@@ -1,5 +1,5 @@
 import { tint } from "./cap-paint";
-import type { LightsBulb, LightsHook } from "./lights-layout";
+import { LIGHTS_SIZE_SPREAD, type LightsBulb, type LightsHook } from "./lights-layout";
 import {
   BULB_GLASS_CENTER,
   BULB_GLASS_DEPTH,
@@ -34,7 +34,6 @@ export const LIGHTS_WIRE_CLASS = "xmas-lights-wire";
 export const LIGHTS_MIN_SECONDS = 2.6;
 export const LIGHTS_SECONDS_SPREAD = 2.6;
 export const LIGHTS_FLICKER_EVERY = 7;
-export const LIGHTS_SIZE_SPREAD = 0.1;
 
 const SVG_NAMESPACE = "http://www.w3.org/2000/svg";
 const PRECISION = 100;
