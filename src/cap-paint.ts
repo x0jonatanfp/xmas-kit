@@ -1,5 +1,6 @@
 const ICE_BLUE = "#d6e4f5";
-const ICE_MIX_RATIO = 0.65;
+const ICE_MIX_RATIO = 0.35;
+const ICE_MIX_VARIATION = 0.04;
 const HEX_PATTERN = /^#?([0-9a-f]{3}|[0-9a-f]{6})$/i;
 const SHORT_HEX = 3;
 const CHANNEL_WIDTH = 2;
@@ -14,8 +15,10 @@ export interface CapGradient {
 
 export type Rgb = [number, number, number];
 
-export function capGradient(color: string): CapGradient {
-  return { top: color, bottom: mixToward(color, ICE_BLUE, ICE_MIX_RATIO) };
+export function capGradient(color: string, seed: number): CapGradient {
+  const sample = (Math.imul(seed ^ (seed >>> 16), 0x45d9f3b) >>> 0) / 4294967296;
+  const ratio = ICE_MIX_RATIO + (sample * 2 - 1) * ICE_MIX_VARIATION;
+  return { top: color, bottom: mixToward(color, ICE_BLUE, ratio) };
 }
 
 export function mixToward(from: string, to: string, ratio: number): string {

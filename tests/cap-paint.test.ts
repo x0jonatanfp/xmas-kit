@@ -3,13 +3,27 @@ import { capGradient, mixToward, tint } from "../src/cap-paint";
 const ICE_BLUE = "#d6e4f5";
 
 describe("capGradient", () => {
-  it("keeps the configured colour on top and cools it down at the bottom", () => {
-    expect(capGradient("#ffffff")).toEqual({ top: "#ffffff", bottom: "#e4edf9" });
-    expect(capGradient("#e2e8f0")).toEqual({ top: "#e2e8f0", bottom: "#dae5f3" });
+  it("holds the original top colour and keeps the ice tint within a narrow range", () => {
+    const color = "#ffffff";
+    const darkest = mixToward(color, ICE_BLUE, 0.39);
+    const lightest = mixToward(color, ICE_BLUE, 0.31);
+    const bottoms = new Set<string>();
+    for (let seed = 0; seed < 100; seed += 1) {
+      const gradient = capGradient(color, seed);
+      expect(gradient.top).toBe(color);
+      expect(parseInt(gradient.bottom.slice(1), 16)).toBeGreaterThanOrEqual(parseInt(darkest.slice(1), 16));
+      expect(parseInt(gradient.bottom.slice(1), 16)).toBeLessThanOrEqual(parseInt(lightest.slice(1), 16));
+      expect(gradient).toEqual(capGradient(color, seed));
+      bottoms.add(gradient.bottom);
+    }
+    expect(bottoms.size).toBeGreaterThan(1);
   });
 
-  it("falls back to ice blue when the colour cannot be mixed", () => {
-    expect(capGradient("white")).toEqual({ top: "white", bottom: ICE_BLUE });
+  it("falls back to the same ice blue for unmixable CSS colours", () => {
+    for (const seed of [0, 25, 7919]) {
+      expect(capGradient("white", seed)).toEqual({ top: "white", bottom: ICE_BLUE });
+      expect(capGradient("var(--snow)", seed)).toEqual({ top: "var(--snow)", bottom: ICE_BLUE });
+    }
   });
 });
 

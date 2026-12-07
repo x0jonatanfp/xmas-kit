@@ -1,3 +1,4 @@
+import { capGradient } from "../src/cap-paint";
 import { capPath, capProfile, capSeed, defaultCapDepth } from "../src/caps-profile";
 import {
   CAP_LAYER_CLASS,
@@ -258,7 +259,8 @@ describe("caps decoration", () => {
     expect(layer?.style.top).toBe("-20px");
     expect(layer?.style.zIndex).toBe("7");
     const stops = gradientStops(card);
-    expect(stops.colors).toEqual(["#e2e8f0", "#dae5f3"]);
+    const { top, bottom } = capGradient("#e2e8f0", capSeed(0, ""));
+    expect(stops.colors).toEqual([top, bottom]);
     expect(partOf(card, "mound")?.getAttribute("fill")).toBe(`url(#${stops.id})`);
     expect(layerOf(marked())).toBeNull();
   });
@@ -269,7 +271,25 @@ describe("caps decoration", () => {
 
     mountCaps();
 
-    expect(gradientStops(marked()).colors).toEqual(["#ffffff", "#e4edf9"]);
+    const { top, bottom } = capGradient("#ffffff", capSeed(0, ""));
+    expect(gradientStops(marked()).colors).toEqual([top, bottom]);
+  });
+
+  it("keeps the same fill on the mound, cornice and drops after a resize", () => {
+    document.body.innerHTML = '<div id="panel" data-xmas-cap></div>';
+    const panel = marked();
+    setWidth(panel, 320);
+    mountCaps();
+    const before = gradientStops(panel);
+
+    setWidth(panel, 480);
+    resize.trigger(panel);
+    frames.next(0);
+
+    expect(gradientStops(panel)).toEqual(before);
+    for (const part of ["mound", "cornice", "drips"]) {
+      expect(partOf(panel, part)?.getAttribute("fill")).toBe(`url(#${before.id})`);
+    }
   });
 
   it("gives every layer its own gradient", () => {

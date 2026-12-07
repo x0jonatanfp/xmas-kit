@@ -181,12 +181,19 @@ export function createCapsDecoration(options: CapsOptions = {}): CapsDecoration 
   };
 
   const decorate = (element: StyledElement) => {
+    let seed = seeds.get(element);
+    if (seed === undefined) {
+      seed = capSeed(sequence, element.id);
+      sequence += 1;
+      seeds.set(element, seed);
+    }
+
     const layer = document.createElement("div");
     layer.className = CAP_LAYER_CLASS;
     layer.setAttribute("aria-hidden", "true");
 
     const gradientId = nextGradientId();
-    const stops = capGradient(color);
+    const stops = capGradient(color, seed);
     const gradient = createGradient(gradientId, stops.top, stops.bottom);
     const defs = document.createElementNS(SVG_NAMESPACE, "defs");
     defs.append(gradient);
@@ -210,13 +217,6 @@ export function createCapsDecoration(options: CapsOptions = {}): CapsDecoration 
     if (!sibling) {
       placement = positionRelative(element);
       element.append(layer);
-    }
-
-    let seed = seeds.get(element);
-    if (seed === undefined) {
-      seed = capSeed(sequence, element.id);
-      sequence += 1;
-      seeds.set(element, seed);
     }
 
     const cap: Cap = {
