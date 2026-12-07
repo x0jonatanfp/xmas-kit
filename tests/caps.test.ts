@@ -1,3 +1,4 @@
+import { capPath, capProfile, capSeed, defaultCapDepth } from "../src/caps-profile";
 import {
   CAP_LAYER_CLASS,
   CAP_PART_ATTRIBUTE,
@@ -401,19 +402,55 @@ describe("caps decoration", () => {
     expect(panel.getAttribute("style")).toBeNull();
   });
 
-  it("redraws when the width changes", () => {
-    document.body.innerHTML = '<div data-xmas-cap></div>';
-    setWidth(marked(), 200);
+  it("keeps the seeded shape when resized and restores the original path", () => {
+    document.body.innerHTML = '<div id="panel" data-xmas-cap></div>';
+    const panel = marked();
+    const seed = capSeed(0, "panel");
+    setWidth(panel, 320);
     mountCaps();
-    const layer = layerOf(marked());
-    const before = partOf(marked(), "mound")?.getAttribute("d");
 
-    setWidth(marked(), 420);
-    resize.trigger(marked());
-    frames.next(0);
+    const mound = () => partOf(panel, "mound")?.getAttribute("d");
+    const original = mound();
+    for (const width of [321, 480, 320]) {
+      setWidth(panel, width);
+      resize.trigger(panel);
+      frames.next(0);
 
-    expect(layer?.style.height).toBe(`${15 + CORNICE_THICKNESS + DRIP_BAND}px`);
-    expect(partOf(marked(), "mound")?.getAttribute("d")).not.toBe(before);
+      const depth = defaultCapDepth(width, seed);
+      expect(layerOf(panel)?.style.height).toBe(`${depth + CORNICE_THICKNESS + DRIP_BAND}px`);
+      expect(mound()).toBe(capPath(capProfile(width, depth, seed), depth));
+      if (width !== 320) {
+        expect(mound()).not.toBe(original);
+      }
+    }
+    expect(mound()).toBe(original);
+  });
+
+  it("keeps the shape of an anonymous panel across remounts in the same instance", () => {
+    document.body.innerHTML = '<div data-xmas-cap></div><div data-xmas-cap></div>';
+    const first = marked();
+    const second = first.nextElementSibling!;
+    setWidth(first, 320);
+    setWidth(second, 320);
+    const decoration = mountCaps({ depth: 12 });
+    const path = partOf(first, "mound")?.getAttribute("d");
+
+    expect(path).not.toBe(partOf(second, "mound")?.getAttribute("d"));
+    decoration.unmount();
+    document.body.append(first);
+    decoration.mount();
+
+    expect(partOf(first, "mound")?.getAttribute("d")).toBe(path);
+  });
+
+  it("honours an explicit depth of zero", () => {
+    document.body.innerHTML = '<div data-xmas-cap></div>';
+    const panel = marked();
+    setWidth(panel, 480);
+    mountCaps({ depth: 0 });
+
+    expect(layerOf(panel)?.style.transformOrigin).toBe("50% 0px");
+    expect(partOf(panel, "mound")?.getAttribute("d")).toBe("M 240 0 Q 240 0 240 0 Z");
   });
 
   it("unmounts cleanly without a mount and cancels a pending redraw", async () => {

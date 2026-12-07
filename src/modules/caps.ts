@@ -44,7 +44,7 @@ let gradientSequence = 0;
 
 interface Cap {
   element: StyledElement;
-  index: number;
+  seed: number;
   layer: HTMLDivElement;
   sibling: SiblingLayer | null;
   container: Element | null;
@@ -115,6 +115,7 @@ export function createCapsDecoration(options: CapsOptions = {}): CapsDecoration 
   const zIndex = options.zIndex ?? DEFAULT_CAP_Z_INDEX;
 
   const caps = new Map<Element, Cap>();
+  const seeds = new WeakMap<Element, number>();
   let resizeObserver: ResizeObserver | null = null;
   let mutationObserver: MutationObserver | null = null;
   let frameId: number | null = null;
@@ -148,14 +149,13 @@ export function createCapsDecoration(options: CapsOptions = {}): CapsDecoration 
   const draw = (cap: Cap) => {
     const style = getComputedStyle(cap.element);
     const width = cap.sibling ? boxWidth(cap.element) : measureWidth(cap.element);
-    const depth = Math.max(0, fixedDepth ?? defaultCapDepth(width));
+    const depth = Math.max(0, fixedDepth ?? defaultCapDepth(width, cap.seed));
     const radii: [number, number] = [
       radiusPixels(style.borderTopLeftRadius, width),
       radiusPixels(style.borderTopRightRadius, width),
     ];
     const layerHeight = depth + CORNICE_THICKNESS + DRIP_BAND;
     const dripTop = depth + CORNICE_THICKNESS;
-    const seed = capSeed(cap.index, width);
     const lift = -(depth + borderTopWidth(style));
 
     cap.layer.style.height = `${layerHeight}px`;
@@ -168,11 +168,11 @@ export function createCapsDecoration(options: CapsOptions = {}): CapsDecoration 
     }
     cap.svg.setAttribute("viewBox", `0 0 ${Math.max(width, 1)} ${Math.max(layerHeight, 1)}`);
     cap.gradient.setAttribute("y2", String(Math.max(layerHeight, 1)));
-    cap.mound.setAttribute("d", capPath(capProfile(width, depth, seed, radii), depth));
+    cap.mound.setAttribute("d", capPath(capProfile(width, depth, cap.seed, radii), depth));
     cap.cornice.setAttribute("d", capCornicePath(width, radii, depth, CORNICE_THICKNESS));
     cap.drips.setAttribute(
       "d",
-      capDrips(width, seed, radii)
+      capDrips(width, cap.seed, radii)
         .map((drip) => capDripPath(drip, dripTop))
         .join(" "),
     );
@@ -211,9 +211,16 @@ export function createCapsDecoration(options: CapsOptions = {}): CapsDecoration 
       element.append(layer);
     }
 
+    let seed = seeds.get(element);
+    if (seed === undefined) {
+      seed = capSeed(sequence, element.id);
+      sequence += 1;
+      seeds.set(element, seed);
+    }
+
     const cap: Cap = {
       element,
-      index: sequence,
+      seed,
       layer,
       sibling,
       container: null,
@@ -224,7 +231,6 @@ export function createCapsDecoration(options: CapsOptions = {}): CapsDecoration 
       drips,
       placement,
     };
-    sequence += 1;
     caps.set(element, cap);
     resizeObserver?.observe(element);
     draw(cap);
@@ -310,7 +316,6 @@ export function createCapsDecoration(options: CapsOptions = {}): CapsDecoration 
         remove(cap);
       }
       caps.clear();
-      sequence = 0;
     },
   };
 }

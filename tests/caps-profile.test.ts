@@ -18,8 +18,26 @@ describe("capProfile", () => {
     expect(capProfile(320, 12, 7)).toEqual(capProfile(320, 12, 7));
   });
 
-  it("draws another shape for another seed", () => {
-    expect(heights(capProfile(320, 12, 7))).not.toEqual(heights(capProfile(320, 12, 8)));
+  it("draws an offset crest, a broad mound and two lobes at the same width", () => {
+    const width = 320;
+    const depth = 12;
+    const offset = capProfile(width, depth, 0);
+    const broad = capProfile(width, depth, 1);
+    const double = heights(capProfile(width, depth, 2));
+    const crest = offset.find((point) => point.height === depth)!.x / width;
+
+    expect(crest).toBeGreaterThanOrEqual(0.25);
+    expect(crest).toBeLessThanOrEqual(0.4);
+    expect(broad.filter((point) => point.height >= depth * 0.9).length).toBeGreaterThan(
+      offset.filter((point) => point.height >= depth * 0.9).length,
+    );
+    const peaks = double.flatMap((height, index) =>
+      height > double[index - 1]! && height > double[index + 1]! ? [index] : [],
+    );
+    expect(peaks).toHaveLength(2);
+    const valley = Math.min(...double.slice(peaks[0]!, peaks[1]! + 1)) / depth;
+    expect(valley).toBeGreaterThanOrEqual(0.55);
+    expect(valley).toBeLessThanOrEqual(0.75);
   });
 
   it("never goes below zero and touches zero at both ends", () => {
@@ -36,14 +54,14 @@ describe("capProfile", () => {
     expect(Math.max(...heights(points))).toBeCloseTo(14, 6);
   });
 
-  it("keeps a thick mass between the corners instead of thinning to nothing", () => {
-    const depth = 20;
-    const points = capProfile(900, depth, 11);
-    const inner = points.slice(0, -1).slice(1);
-
-    expect(heights(inner).every((height) => height >= depth * 0.4)).toBe(true);
-    expect(points[0]?.height).toBe(0);
-    expect(points.at(-1)?.height).toBe(0);
+  it("tapers smoothly to the baseline without exceeding the depth", () => {
+    for (const seed of [0, 1, 2]) {
+      const profile = heights(capProfile(900, 20, seed));
+      expect(Math.max(...profile)).toBe(20);
+      expect(profile[1]).toBeLessThan(1);
+      expect(profile.at(-2)).toBeLessThan(1);
+      expect(profile.slice(1).every((height, index) => Math.abs(height - profile[index]!) < 2)).toBe(true);
+    }
   });
 
   it("stays flat without depth or width", () => {
@@ -182,17 +200,25 @@ describe("capDripPath", () => {
 });
 
 describe("capSeed", () => {
-  it("moves with the index and the width", () => {
-    expect(capSeed(0, 300)).toBe(capSeed(0, 300));
-    expect(capSeed(0, 300)).not.toBe(capSeed(1, 300));
-    expect(capSeed(0, 300)).not.toBe(capSeed(0, 301));
+  it("uses the id when present and the ordinal otherwise", () => {
+    expect(capSeed(0, "panel")).toBe(capSeed(2, "panel"));
+    expect(capSeed(0, "panel")).not.toBe(capSeed(0, "other"));
+    expect(capSeed(0, "")).not.toBe(capSeed(1, ""));
   });
 });
 
 describe("defaultCapDepth", () => {
   it("grows with the width inside its bounds", () => {
-    expect(defaultCapDepth(600)).toBe(21);
-    expect(defaultCapDepth(100)).toBe(MIN_CAP_DEPTH);
-    expect(defaultCapDepth(4000)).toBe(MAX_CAP_DEPTH);
+    expect(defaultCapDepth(100, 0)).toBe(MIN_CAP_DEPTH);
+    expect(defaultCapDepth(600, 0)).toBeGreaterThan(defaultCapDepth(320, 0));
+    expect(defaultCapDepth(4000, 0)).toBe(MAX_CAP_DEPTH);
+  });
+
+  it("varies by seed at equal widths within the proportional range", () => {
+    const depths = [0, 1, 2, 3].map((seed) => defaultCapDepth(400, seed));
+
+    expect(new Set(depths).size).toBeGreaterThan(1);
+    expect(Math.min(...depths)).toBeGreaterThanOrEqual(Math.round(400 * 0.035 * 0.8));
+    expect(Math.max(...depths)).toBeLessThanOrEqual(Math.round(400 * 0.035 * 1.2));
   });
 });

@@ -17,19 +17,11 @@ interface Span {
   span: number;
 }
 
-const TAU = Math.PI * 2;
 const MIN_STEPS = 8;
 const MAX_STEPS = 96;
 const STEP_WIDTH = 7;
-const ENVELOPE_POWER = 0.65;
 const DEPTH_RATIO = 0.035;
-const MAX_WAVE_ORDER = 4;
-const WAVE_DECAY = 1.6;
-const WAVE_AMPLITUDE = 0.4;
-const SIGNAL_BASE = 0.5;
 const CORNER_LIMIT = 0.45;
-const MIN_HEIGHT_RATIO = 0.4;
-const SEED_FACTOR = 7919;
 const PATH_PRECISION = 100;
 const MIN_DRIPS = 1;
 const MAX_DRIPS = 3;
@@ -43,18 +35,18 @@ const DRIP_SLOT_SPREAD = 0.5;
 export const MIN_CAP_DEPTH = 8;
 export const MAX_CAP_DEPTH = 26;
 
-interface Wave {
-  frequency: number;
-  phase: number;
-  amplitude: number;
+export function capSeed(index: number, id: string): number {
+  const key = id ? `id:${id}` : `index:${index}`;
+  let hash = 2166136261;
+  for (let offset = 0; offset < key.length; offset += 1) {
+    hash = Math.imul(hash ^ key.charCodeAt(offset), 16777619);
+  }
+  return hash >>> 0;
 }
 
-export function capSeed(index: number, width: number): number {
-  return Math.round((index + 1) * SEED_FACTOR + width);
-}
-
-export function defaultCapDepth(width: number): number {
-  const proportional = Math.round(width * DEPTH_RATIO);
+export function defaultCapDepth(width: number, seed: number): number {
+  const factor = 0.8 + createRandom(seed ^ 0x9e3779b9)() * 0.4;
+  const proportional = Math.round(width * DEPTH_RATIO * factor);
   return Math.min(MAX_CAP_DEPTH, Math.max(MIN_CAP_DEPTH, proportional));
 }
 
@@ -73,25 +65,23 @@ export function capProfile(
   }
 
   const steps = Math.min(MAX_STEPS, Math.max(MIN_STEPS, Math.round(span / STEP_WIDTH)));
-  const waves = createWaves(createRandom(seed));
-  const raw: number[] = [];
+  const knots = profileKnots(seed);
+  const raw: CapPoint[] = [];
+  let right = 1;
   for (let index = 0; index <= steps; index += 1) {
     const t = index / steps;
-    raw.push(Math.max(0, signal(t, waves)) * envelope(t));
+    while (t > knots[right]!.x) {
+      right += 1;
+    }
+    const from = knots[right - 1]!;
+    const to = knots[right]!;
+    const share = (t - from.x) / (to.x - from.x);
+    const eased = share * share * (3 - 2 * share);
+    raw.push({ x: start + span * t, height: from.height + (to.height - from.height) * eased });
   }
 
-  const peak = Math.max(...raw);
-  const points: CapPoint[] = [];
-  for (let index = 0; index <= steps; index += 1) {
-    const edge = index === 0 || index === steps;
-    const share = peak > 0 ? (raw[index] ?? 0) / peak : 0;
-    const height =
-      edge || peak === 0
-        ? 0
-        : safeDepth * (MIN_HEIGHT_RATIO + (1 - MIN_HEIGHT_RATIO) * share);
-    points.push({ x: start + span * (index / steps), height });
-  }
-  return points;
+  const peak = Math.max(...raw.map((point) => point.height));
+  return raw.map(({ x, height }) => ({ x, height: safeDepth * (height / peak) }));
 }
 
 export function capPath(points: readonly CapPoint[], baseline: number): string {
@@ -195,28 +185,33 @@ function capSpan(width: number, cornerRadii: [number, number]): Span {
   return { start: left, end: width - right, span: width - left - right };
 }
 
-function envelope(t: number): number {
-  return Math.sin(Math.PI * Math.min(1, Math.max(0, t))) ** ENVELOPE_POWER;
-}
+function profileKnots(seed: number): CapPoint[] {
+  const random = createRandom(seed);
+  const family = Math.floor(random() * 3);
+  const start = { x: 0, height: 0 };
+  const end = { x: 1, height: 0 };
 
-function signal(t: number, waves: Wave[]): number {
-  let value = SIGNAL_BASE;
-  for (const wave of waves) {
-    value += wave.amplitude * Math.sin(TAU * wave.frequency * t + wave.phase);
+  if (family === 0) {
+    const crest = 0.25 + 0.15 * random();
+    const x = random() < 0.5 ? crest : 1 - crest;
+    return [start, { x, height: 1 }, end];
   }
-  return value;
-}
-
-function createWaves(random: Random): Wave[] {
-  const waves: Wave[] = [];
-  for (let order = 0; order < MAX_WAVE_ORDER; order += 1) {
-    waves.push({
-      frequency: order + 1 + random() * (order + 1),
-      phase: random() * TAU,
-      amplitude: WAVE_AMPLITUDE / (order + 1) ** WAVE_DECAY,
-    });
+  if (family === 1) {
+    return [
+      start,
+      { x: 0.25 + 0.08 * random(), height: 0.9 },
+      { x: 0.44 + 0.12 * random(), height: 1 },
+      { x: 0.67 + 0.08 * random(), height: 0.9 },
+      end,
+    ];
   }
-  return waves;
+  return [
+    start,
+    { x: 0.22 + 0.07 * random(), height: 1 },
+    { x: 0.45 + 0.1 * random(), height: 0.55 + 0.2 * random() },
+    { x: 0.71 + 0.07 * random(), height: 1 },
+    end,
+  ];
 }
 
 function createRandom(seed: number): Random {
