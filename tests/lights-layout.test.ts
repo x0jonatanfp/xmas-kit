@@ -64,7 +64,7 @@ describe("lights layout", () => {
     }
   });
 
-  it("never lets neighbouring bulbs share a phase or a tempo", () => {
+  it("gives bulbs independent phase, tempo and size values in range", () => {
     const { bulbs } = lightsLayout(1280, 36);
 
     for (const bulb of bulbs) {
@@ -72,9 +72,12 @@ describe("lights layout", () => {
       expect(bulb.phase).toBeLessThan(1);
       expect(bulb.tempo).toBeGreaterThanOrEqual(0);
       expect(bulb.tempo).toBeLessThan(1);
+      expect(bulb.size).toBeGreaterThanOrEqual(0);
+      expect(bulb.size).toBeLessThan(1);
+      expect(bulb.size).not.toBe(bulb.tempo);
     }
     for (let index = 1; index < bulbs.length; index += 1) {
-      expect(Math.abs(bulbs[index]!.phase - bulbs[index - 1]!.phase)).toBeGreaterThan(0.2);
+      expect(bulbs[index]!.phase).not.toBe(bulbs[index - 1]!.phase);
       expect(bulbs[index]!.tempo).not.toBe(bulbs[index - 1]!.tempo);
     }
     expect(new Set(bulbs.map((bulb) => bulb.phase)).size).toBeGreaterThan(bulbs.length * 0.8);

@@ -6,6 +6,7 @@ import {
 } from "../element-layer";
 import { LAYER_ORDER } from "../layers";
 import { lightsLayout } from "../lights-layout";
+import { lightsColors } from "../lights-pattern";
 import { createSiblingLayer, type SiblingLayer } from "../sibling-layer";
 import {
   createPaint,
@@ -38,7 +39,7 @@ export const LIGHTS_LAYER_CLASS = "xmas-lights-layer";
 export const LIGHTS_STILL_CLASS = "xmas-lights--still";
 export {
   LIGHTS_BULB_CLASS,
-  LIGHTS_FLICKER_CLASS,
+  LIGHTS_TWINKLE_CLASS,
   LIGHTS_HALO_CLASS,
   LIGHTS_WIRE_CLASS,
 } from "../lights-art";
@@ -51,8 +52,7 @@ let garlandSequence = 0;
 
 export function createLightsDecoration(options: LightsOptions = {}): LightsDecoration {
   const targetSelector = options.target?.trim() ?? "";
-  const palette = options.colors?.length ? options.colors : DEFAULT_LIGHTS_COLORS;
-  const fallbackColor = palette[0] ?? DEFAULT_LIGHTS_COLORS[0];
+  const palette = options.colors?.length ? [...new Set(options.colors)] : DEFAULT_LIGHTS_COLORS;
   const wireColor = options.wireColor ?? DEFAULT_LIGHTS_WIRE_COLOR;
   const spacing = options.spacing ?? DEFAULT_LIGHTS_SPACING;
   const twinkle = options.twinkle ?? true;
@@ -102,10 +102,12 @@ export function createLightsDecoration(options: LightsOptions = {}): LightsDecor
     root.setAttribute("viewBox", `0 0 ${Math.max(width, 1)} ${Math.max(layout.height, 1)}`);
     drawWire(wire, layout.wire, layout.hooks);
     const strand = paint;
+    const colors = lightsColors(layout.bulbs.length, palette.length);
     group.replaceChildren(
-      ...layout.bulbs.map((bulb, index) =>
-        drawBulb(bulb, index, layout.scale, palette[index % palette.length] ?? fallbackColor, strand, twinkle),
-      ),
+      ...layout.bulbs.map((bulb, index) => {
+        const color = colors[index]!;
+        return drawBulb(bulb, color, layout.scale, palette[color]!, strand, twinkle);
+      }),
     );
     if (sibling && target) {
       sibling.place({ y: Math.round(target.getBoundingClientRect().height) });

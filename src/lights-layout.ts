@@ -1,9 +1,14 @@
+import { bulbSample } from "./lights-pattern";
+
 export interface LightsBulb {
   x: number;
   y: number;
   phase: number;
   tempo: number;
   tilt: number;
+  size: number;
+  short: boolean;
+  steady: boolean;
 }
 
 export interface LightsHook {
@@ -22,7 +27,7 @@ export interface LightsLayout {
 
 export const MIN_BULB_SPACING = 14;
 export const LIGHTS_BULB_ROOM = 14;
-export const LIGHTS_SIZE_SPREAD = 0.1;
+export const LIGHTS_SIZE_SPREAD = 0.18;
 export const LIGHTS_NARROW_WIDTH = 480;
 export const LIGHTS_WIDE_SCALE = 0.85;
 export const LIGHTS_NARROW_SCALE = 0.7;
@@ -111,8 +116,11 @@ function bulbPositions(span: number, gap: number, wire: LightsHook[]): LightsBul
     bulbs.push({
       x,
       y: round(y),
-      phase: spread(index, GOLDEN_STEP),
-      tempo: spread(index, TEMPO_STEP),
+      phase: bulbSample(index, 0x3b56),
+      tempo: bulbSample(index, 0x5ca7),
+      size: bulbSample(index, 0xc15f),
+      short: bulbSample(index, 0x28df) < 0.2,
+      steady: bulbSample(index, 0xa307) < 0.25,
       tilt: round((spread(index, TILT_STEP) * 2 - 1) * MAX_BULB_TILT),
     });
   }

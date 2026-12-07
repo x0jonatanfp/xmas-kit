@@ -1,12 +1,12 @@
 import { twinkleSeconds } from "../src/lights-art";
-import { lightsLayout } from "../src/lights-layout";
+import { LIGHTS_SIZE_SPREAD, lightsLayout } from "../src/lights-layout";
 import {
   DEFAULT_LIGHTS_COLORS,
   DEFAULT_LIGHTS_SPACING,
   DEFAULT_LIGHTS_WIRE_COLOR,
   DEFAULT_LIGHTS_Z_INDEX,
   LIGHTS_BULB_CLASS,
-  LIGHTS_FLICKER_CLASS,
+  LIGHTS_TWINKLE_CLASS,
   LIGHTS_HALO_CLASS,
   LIGHTS_WIRE_CLASS,
   LIGHTS_LAYER_CLASS,
@@ -101,27 +101,30 @@ describe("lights decoration", () => {
     const first = layout.bulbs[0];
     const bulb = bulbsOf()[0];
     expect(bulb?.getAttribute("transform")).toBe(
-      `translate(${first?.x} ${first?.y}) rotate(${first?.tilt}) scale(${Math.round(layout.scale * (0.95 + (first?.tempo ?? 0) * 0.1) * 100) / 100})`,
+      `translate(${first?.x} ${first?.y}) rotate(${first?.tilt}) scale(${Math.round(layout.scale * (1 - LIGHTS_SIZE_SPREAD / 2 + first!.size * LIGHTS_SIZE_SPREAD) * 100) / 100})`,
     );
     expect(bulb?.children).toHaveLength(4);
-    expect(bulb?.children[2]?.getAttribute("fill")).toMatch(/^url\(#xmas-lights-\d+-glass-0\)$/);
+    expect(bulb?.children[2]?.getAttribute("fill")).toMatch(/^url\(#xmas-lights-\d+-glass-\d+\)$/);
   });
 
   it("lights every bulb with a soft glow in its own colour", () => {
     mountLights();
 
-    const bulb = bulbsOf()[0];
-    const halo = bulb?.querySelector(`.${LIGHTS_HALO_CLASS}`);
-    expect(bulb?.firstElementChild).toBe(halo);
-    expect(halo?.tagName).toBe("ellipse");
-    expect(bulb?.style.color).toBe(rgbOf(DEFAULT_LIGHTS_COLORS[0]));
-    const glowId = halo?.getAttribute("fill")?.match(/^url\(#(.+)\)$/)?.[1] ?? "";
-    const stops = Array.from(document.getElementById(glowId)?.querySelectorAll("stop") ?? []);
-    expect(stops.map((stop) => stop.getAttribute("stop-color"))).toEqual(
-      Array(3).fill(DEFAULT_LIGHTS_COLORS[0]),
-    );
-    expect(stops.map((stop) => Number(stop.getAttribute("stop-opacity")))).toEqual([0.5, 0.2, 0]);
-    expect(bulb?.children[3]?.getAttribute("fill")).toBe("#ffffff");
+    for (const bulb of bulbsOf()) {
+      const halo = bulb.querySelector(`.${LIGHTS_HALO_CLASS}`);
+      expect(bulb.firstElementChild).toBe(halo);
+      expect(halo?.tagName).toBe("ellipse");
+      const color = DEFAULT_LIGHTS_COLORS.find((item) => rgbOf(item) === bulb.style.color);
+      expect(color).toBeDefined();
+      const glowId = halo?.getAttribute("fill")?.match(/^url\(#(.+)\)$/)?.[1] ?? "";
+      const glassId = bulb.children[2]?.getAttribute("fill")?.match(/^url\(#(.+)\)$/)?.[1] ?? "";
+      expect(glassId).toBe(glowId.replace("-glow-", "-glass-"));
+      const stops = Array.from(document.getElementById(glowId)?.querySelectorAll("stop") ?? []);
+      expect(stops.map((stop) => stop.getAttribute("stop-color"))).toEqual(Array(3).fill(color));
+      expect(stops.map((stop) => Number(stop.getAttribute("stop-opacity")))).toEqual([0.5, 0.2, 0]);
+      expect(document.getElementById(glassId)?.children[1]?.getAttribute("stop-color")).toBe(color);
+      expect(bulb.children[3]?.getAttribute("fill")).toBe("#ffffff");
+    }
   });
 
   it("paints one glow and one glass per colour, unique to each garland", () => {
@@ -163,39 +166,75 @@ describe("lights decoration", () => {
     expect(wireOf()?.getAttribute("stroke")).toBe("#223344");
   });
 
-  it("mixes the palette and gives every bulb its own rhythm", () => {
-    mountLights({ colors: ["red", "blue"], spacing: 40 });
-
-    const bulbs = bulbsOf();
-    expect(bulbs[0]?.style.color).toBe("red");
-    expect(bulbs[1]?.style.color).toBe("blue");
-    expect(bulbs[2]?.style.color).toBe("red");
-    const timings = bulbs.map((bulb) => [bulb.style.animationDuration, bulb.style.animationDelay]);
-    const layout = lightsLayout(1024, 40);
-    expect(timings[0]).toEqual(
-      [twinkleSeconds(layout.bulbs[0]!).duration, twinkleSeconds(layout.bulbs[0]!).delay].map(
-        (value) => `${value}s`,
-      ),
-    );
-    expect(new Set(timings.map((timing) => timing.join())).size).toBe(timings.length);
-    expect(new Set(timings.slice(0, 6).map((timing) => timing[0])).size).toBe(6);
+  it("shuffles two of each colour per block without a run across the join", () => {
+    setViewport(3000);
+    for (const palette of [DEFAULT_LIGHTS_COLORS, ["red", "blue"], ["purple"]]) {
+      const decoration = mountLights({ colors: [...palette] });
+      const colors = bulbsOf().map((bulb) => bulb.style.color);
+      const expected = [...palette, ...palette].map(rgbOf).sort();
+      const blockSize = expected.length;
+      for (let index = 0; index + blockSize <= colors.length; index += blockSize) {
+        expect(colors.slice(index, index + blockSize).sort()).toEqual(expected);
+      }
+      if (palette.length > 1) {
+        expect(colors.some((color, index) => color === colors[index + 1] && color === colors[index + 2])).toBe(false);
+        expect(colors.slice(palette.length, blockSize)).not.toEqual(colors.slice(0, palette.length));
+      }
+      decoration.unmount();
+    }
   });
 
-  it("lets one bulb in seven flicker instead of fading", () => {
+  it("mixes two silhouettes while retaining the same socket", () => {
     mountLights();
+    const bulbs = bulbsOf();
+    const glass = bulbs.map((bulb) => bulb.children[2]?.getAttribute("d"));
+    const types = [...new Set(glass)];
 
-    const flickering = bulbsOf()
-      .map((bulb, index) => (bulb.classList.contains(LIGHTS_FLICKER_CLASS) ? index : -1))
-      .filter((index) => index >= 0);
-    expect(flickering.slice(0, 3)).toEqual([6, 13, 20]);
+    expect(types).toHaveLength(2);
+    const smallerGroup = Math.min(...types.map((path) => glass.filter((item) => item === path).length));
+    expect(smallerGroup / bulbs.length).toBeGreaterThan(0.12);
+    expect(smallerGroup / bulbs.length).toBeLessThan(0.28);
+    expect(new Set(bulbs.map((bulb) => bulb.children[1]?.getAttribute("d"))).size).toBe(1);
   });
 
-  it("leaves the bulbs still when the twinkle is off", () => {
+  it("keeps a seeded subset steady and assigns independent timings to the others", () => {
+    mountLights();
+    const bulbs = bulbsOf();
+    const layout = lightsLayout(1024, DEFAULT_SPACING);
+    const steady = bulbs.filter((bulb) => !bulb.classList.contains(LIGHTS_TWINKLE_CLASS));
+
+    expect(steady.length / bulbs.length).toBeGreaterThan(0.17);
+    expect(steady.length / bulbs.length).toBeLessThan(0.33);
+    const durations = new Set<number>();
+    bulbs.forEach((bulb, index) => {
+      const info = layout.bulbs[index]!;
+      const duration = bulb.style.getPropertyValue("--xmas-twinkle-duration");
+      const delay = bulb.style.getPropertyValue("--xmas-twinkle-delay");
+      if (info.steady) {
+        expect([duration, delay]).toEqual(["", ""]);
+      } else {
+        const timing = twinkleSeconds(info);
+        expect([duration, delay]).toEqual([`${timing.duration}s`, `${timing.delay}s`]);
+        expect(timing.duration).toBeGreaterThanOrEqual(3.5);
+        expect(timing.duration).toBeLessThanOrEqual(7);
+        expect(timing.delay).toBeGreaterThanOrEqual(-timing.duration);
+        expect(timing.delay).toBeLessThanOrEqual(0);
+        durations.add(timing.duration);
+      }
+    });
+    expect(durations.size).toBeGreaterThan(12);
+  });
+
+  it("leaves every bulb and halo visible and still when the twinkle is off", () => {
     mountLights({ twinkle: false });
 
     expect(layerOf()?.className).toBe(`${LIGHTS_LAYER_CLASS} ${LIGHTS_STILL_CLASS}`);
-    expect(bulbsOf().every((bulb) => bulb.style.animationDelay === "")).toBe(true);
-    expect(bulbsOf().every((bulb) => bulb.style.animationDuration === "")).toBe(true);
+    expect(layerOf()?.querySelectorAll(`.${LIGHTS_TWINKLE_CLASS}`)).toHaveLength(0);
+    for (const bulb of bulbsOf()) {
+      expect(bulb.style.getPropertyValue("--xmas-twinkle-duration")).toBe("");
+      expect(bulb.querySelector(`.${LIGHTS_HALO_CLASS}`)?.getAttribute("fill")).toMatch(/^url/);
+      expect(bulb.children[2]?.getAttribute("fill")).toMatch(/^url/);
+    }
   });
 
   it("hangs under a container that does not clip its content", () => {
@@ -236,14 +275,16 @@ describe("lights decoration", () => {
 
   it("redraws when the page is resized", () => {
     mountLights();
-    const before = bulbsOf().length;
+    const appearance = (bulb: SVGGElement) => [bulb.style.color, bulb.children[2]?.getAttribute("d")];
+    const before = bulbsOf().map(appearance);
 
     setViewport(320);
     window.dispatchEvent(new Event("resize"));
     frames.next(0);
 
     expect(bulbsOf()).toHaveLength(lightsLayout(320, DEFAULT_SPACING).bulbs.length);
-    expect(bulbsOf().length).toBeLessThan(before);
+    expect(bulbsOf().length).toBeLessThan(before.length);
+    expect(bulbsOf().map(appearance)).toEqual(before.slice(0, bulbsOf().length));
     expect(resize.observed()).toContain(document.documentElement);
   });
 

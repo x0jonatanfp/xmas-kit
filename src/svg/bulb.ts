@@ -7,6 +7,10 @@ export const BULB_SOCKET_PATH = "M -1.7 -1.2 H 1.7 L 2.1 2.6 H -2.1 Z";
 export const BULB_GLASS_PATH =
   "M -2.1 2.6 C -4.3 4.6 -4.4 8 -2.2 10.3 Q 0 12.4 2.2 10.3 C 4.4 8 4.3 4.6 2.1 2.6 Z";
 export const BULB_GLINT_PATH = "M -1.9 4.4 C -2.7 5.6 -2.6 7.4 -1.7 8.3 C -1.3 7.1 -1.2 5.4 -1.9 4.4 Z";
+export const BULB_SHORT_GLASS_PATH =
+  "M -2.1 2.6 C -4.7 4.1 -4.85 7.3 -2.5 9.1 Q 0 10.6 2.5 9.1 C 4.85 7.3 4.7 4.1 2.1 2.6 Z";
+export const BULB_SHORT_GLINT_PATH =
+  "M -2.1 4 C -2.9 5 -2.8 6.7 -1.9 7.4 C -1.5 6.5 -1.4 4.9 -2.1 4 Z";
 export const BULB_GLINT_COLOR = "#ffffff";
 export const BULB_GLINT_OPACITY = 0.55;
 

@@ -12,6 +12,8 @@ import {
   BULB_GLINT_PATH,
   BULB_GLOW,
   BULB_GLOW_STOPS,
+  BULB_SHORT_GLASS_PATH,
+  BULB_SHORT_GLINT_PATH,
   BULB_SOCKET_PATH,
   BULB_SOCKET_STOPS,
   HOOK_COLOR,
@@ -29,11 +31,11 @@ import {
 
 export const LIGHTS_BULB_CLASS = "xmas-lights-bulb";
 export const LIGHTS_HALO_CLASS = "xmas-lights-halo";
-export const LIGHTS_FLICKER_CLASS = "xmas-lights-bulb--flicker";
+export const LIGHTS_TWINKLE_CLASS = "xmas-lights-bulb--twinkle";
+const LIGHTS_GLASS_CLASS = "xmas-lights-glass";
 export const LIGHTS_WIRE_CLASS = "xmas-lights-wire";
-export const LIGHTS_MIN_SECONDS = 2.6;
-export const LIGHTS_SECONDS_SPREAD = 2.6;
-export const LIGHTS_FLICKER_EVERY = 7;
+export const LIGHTS_MIN_SECONDS = 3.5;
+export const LIGHTS_SECONDS_SPREAD = 3.5;
 
 const SVG_NAMESPACE = "http://www.w3.org/2000/svg";
 const PRECISION = 100;
@@ -88,11 +90,10 @@ export function createPaint(prefix: string, palette: readonly string[]): LightsP
     );
     defs.append(glow, glass);
   });
-  const slot = (index: number) => index % Math.max(1, palette.length);
   return {
     defs,
-    glow: (index) => `url(#${prefix}-glow-${slot(index)})`,
-    glass: (index) => `url(#${prefix}-glass-${slot(index)})`,
+    glow: (index) => `url(#${prefix}-glow-${index})`,
+    glass: (index) => `url(#${prefix}-glass-${index})`,
     socket: `url(#${socketId})`,
   };
 }
@@ -142,36 +143,44 @@ export function twinkleSeconds(bulb: LightsBulb): { duration: number; delay: num
 
 export function drawBulb(
   bulb: LightsBulb,
-  index: number,
+  colorIndex: number,
   scale: number,
   color: string,
   paint: LightsPaint,
   twinkle: boolean,
 ): SVGGElement {
-  const size = round(scale * (1 - LIGHTS_SIZE_SPREAD / 2 + bulb.tempo * LIGHTS_SIZE_SPREAD));
-  const flicker = index % LIGHTS_FLICKER_EVERY === LIGHTS_FLICKER_EVERY - 1;
+  const size = round(scale * (1 - LIGHTS_SIZE_SPREAD / 2 + bulb.size * LIGHTS_SIZE_SPREAD));
+  const animated = twinkle && !bulb.steady;
   const node = svgNode("g", {
-    class: flicker ? `${LIGHTS_BULB_CLASS} ${LIGHTS_FLICKER_CLASS}` : LIGHTS_BULB_CLASS,
+    class: animated ? `${LIGHTS_BULB_CLASS} ${LIGHTS_TWINKLE_CLASS}` : LIGHTS_BULB_CLASS,
     transform: `translate(${bulb.x} ${bulb.y}) rotate(${bulb.tilt}) scale(${size})`,
   });
   node.style.color = color;
-  if (twinkle) {
+  if (animated) {
     const timing = twinkleSeconds(bulb);
-    node.style.animationDuration = `${timing.duration}s`;
-    node.style.animationDelay = `${timing.delay}s`;
+    node.style.setProperty("--xmas-twinkle-duration", `${timing.duration}s`);
+    node.style.setProperty("--xmas-twinkle-delay", `${timing.delay}s`);
   }
   node.append(
     svgNode("ellipse", {
       class: LIGHTS_HALO_CLASS,
       cx: 0,
-      cy: BULB_GLOW.cy,
+      cy: bulb.short ? 6.4 : BULB_GLOW.cy,
       rx: BULB_GLOW.rx,
       ry: BULB_GLOW.ry,
-      fill: paint.glow(index),
+      fill: paint.glow(colorIndex),
     }),
     svgNode("path", { d: BULB_SOCKET_PATH, fill: paint.socket }),
-    svgNode("path", { d: BULB_GLASS_PATH, fill: paint.glass(index) }),
-    svgNode("path", { d: BULB_GLINT_PATH, fill: BULB_GLINT_COLOR, opacity: BULB_GLINT_OPACITY }),
+    svgNode("path", {
+      class: LIGHTS_GLASS_CLASS,
+      d: bulb.short ? BULB_SHORT_GLASS_PATH : BULB_GLASS_PATH,
+      fill: paint.glass(colorIndex),
+    }),
+    svgNode("path", {
+      d: bulb.short ? BULB_SHORT_GLINT_PATH : BULB_GLINT_PATH,
+      fill: BULB_GLINT_COLOR,
+      opacity: BULB_GLINT_OPACITY,
+    }),
   );
   return node;
 }
