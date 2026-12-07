@@ -7,6 +7,7 @@ export interface CapDrip {
   x: number;
   radius: number;
   length: number;
+  long: boolean;
 }
 
 export type Random = () => number;
@@ -23,14 +24,11 @@ const STEP_WIDTH = 7;
 const DEPTH_RATIO = 0.035;
 const CORNER_LIMIT = 0.45;
 const PATH_PRECISION = 100;
-const MIN_DRIPS = 1;
-const MAX_DRIPS = 3;
-const DRIP_EDGE_RATIO = 0.18;
-const MIN_DRIP_RADIUS = 1;
-const DRIP_RADIUS_SPREAD = 0.8;
-const DRIP_LENGTH_SPREAD = 2;
-const DRIP_SLOT_START = 0.25;
-const DRIP_SLOT_SPREAD = 0.5;
+const WIDE_PROFILE_SPAN = 420;
+const SPAN_PER_LOBE = 180;
+const MAX_LOBES = 6;
+const DRIP_GAP = 2;
+const DRIP_MIN_HEIGHT_RATIO = 0.65;
 
 export const MIN_CAP_DEPTH = 8;
 export const MAX_CAP_DEPTH = 26;
@@ -64,12 +62,15 @@ export function capProfile(
     return [{ x: safeWidth / 2, height: 0 }];
   }
 
-  const steps = Math.min(MAX_STEPS, Math.max(MIN_STEPS, Math.round(span / STEP_WIDTH)));
-  const knots = profileKnots(seed);
+  const knots = profileKnots(seed, span);
+  const steps = Math.min(MAX_STEPS - knots.length + 2, Math.max(MIN_STEPS, Math.round(span / STEP_WIDTH)));
+  const samples = new Set(knots.map((point) => point.x));
+  for (let index = 1; index < steps; index += 1) {
+    samples.add(index / steps);
+  }
   const raw: CapPoint[] = [];
   let right = 1;
-  for (let index = 0; index <= steps; index += 1) {
-    const t = index / steps;
+  for (const t of [...samples].sort((a, b) => a - b)) {
     while (t > knots[right]!.x) {
       right += 1;
     }
@@ -139,28 +140,30 @@ export function capCornicePath(
   ].join(" ");
 }
 
-export function capDrips(
-  width: number,
-  seed: number,
-  cornerRadii: [number, number] = [0, 0],
-): CapDrip[] {
-  const { start, span } = capSpan(Math.max(0, width), cornerRadii);
-  const margin = span * DRIP_EDGE_RATIO;
-  const usable = span - margin * 2;
-  if (usable <= 0) {
+export function capDrips(profile: readonly CapPoint[], seed: number): CapDrip[] {
+  const peak = profile.reduce((highest, point) => Math.max(highest, point.height), 0);
+  if (peak === 0) {
     return [];
   }
-  const random = createRandom(seed);
-  const count = MIN_DRIPS + Math.floor(random() * (MAX_DRIPS - MIN_DRIPS + 1));
+  const start = profile[0]!.x;
+  const end = profile.at(-1)!.x;
+  const random = createRandom(seed ^ 0x243f6a88);
+  const share = random();
+  const count = share < 0.3 ? 0 : share < 0.78 ? 1 : share < 0.95 ? 2 : 3;
+  const loaded = profile.filter((point) => point.height >= peak * DRIP_MIN_HEIGHT_RATIO);
   const drips: CapDrip[] = [];
   for (let index = 0; index < count; index += 1) {
-    const slot = (index + DRIP_SLOT_START + random() * DRIP_SLOT_SPREAD) / count;
-    const radius = MIN_DRIP_RADIUS + random() * DRIP_RADIUS_SPREAD;
-    drips.push({
-      x: start + margin + usable * slot,
-      radius,
-      length: radius * 2 + random() * DRIP_LENGTH_SPREAD,
-    });
+    const long = random() < 0.4;
+    const radius = long ? 0.7 + random() * 0.35 : 1.15 + random() * 0.45;
+    const length = long ? 4.3 + random() * 1.2 : 2 * radius + random() * 0.6;
+    const candidates = loaded.filter(({ x }) =>
+      x - radius - DRIP_GAP >= start && x + radius + DRIP_GAP <= end &&
+      drips.every((drip) => Math.abs(drip.x - x) >= drip.radius + radius + DRIP_GAP),
+    );
+    const point = candidates[Math.floor(random() * candidates.length)];
+    if (point) {
+      drips.push({ x: point.x, radius, length, long });
+    }
   }
   return drips;
 }
@@ -168,6 +171,15 @@ export function capDrips(
 export function capDripPath(drip: CapDrip, y: number): string {
   const radius = Math.max(0, drip.radius);
   const bottom = y + Math.max(0, drip.length);
+  if (drip.long) {
+    const { x } = drip;
+    return [
+      `M ${round(x - radius)} ${round(y)}`,
+      `C ${round(x - radius)} ${round(bottom)} ${round(x - radius * 0.55)} ${round(bottom)} ${round(x)} ${round(bottom)}`,
+      `C ${round(x + radius * 0.55)} ${round(bottom)} ${round(x + radius)} ${round(bottom)} ${round(x + radius)} ${round(y)}`,
+      "Z",
+    ].join(" ");
+  }
   const waist = bottom - radius;
   return [
     `M ${round(drip.x - radius)} ${round(y)}`,
@@ -185,12 +197,23 @@ function capSpan(width: number, cornerRadii: [number, number]): Span {
   return { start: left, end: width - right, span: width - left - right };
 }
 
-function profileKnots(seed: number): CapPoint[] {
+function profileKnots(seed: number, span: number): CapPoint[] {
   const random = createRandom(seed);
-  const family = Math.floor(random() * 3);
+  const family = Math.floor(createRandom(seed ^ 0x1b)() * 5);
   const start = { x: 0, height: 0 };
   const end = { x: 1, height: 0 };
 
+  if (span >= WIDE_PROFILE_SPAN) {
+    const count = Math.min(MAX_LOBES, 3 + Math.floor((span - WIDE_PROFILE_SPAN) / SPAN_PER_LOBE));
+    const crests: CapPoint[] = [];
+    for (let index = 0; index < count; index += 1) {
+      if (index > 0) {
+        crests.push({ x: index / count, height: 0.42 + random() * 0.16 });
+      }
+      crests.push({ x: (index + 0.35 + random() * 0.3) / count, height: 0.74 + random() * 0.26 });
+    }
+    return [start, ...crests, end];
+  }
   if (family === 0) {
     const crest = 0.25 + 0.15 * random();
     const x = random() < 0.5 ? crest : 1 - crest;
@@ -204,6 +227,27 @@ function profileKnots(seed: number): CapPoint[] {
       { x: 0.67 + 0.08 * random(), height: 0.9 },
       end,
     ];
+  }
+  if (family === 3) {
+    return [
+      start,
+      { x: 0.18 + 0.05 * random(), height: 0.66 },
+      { x: 0.33 + 0.06 * random(), height: 0.6 },
+      { x: 0.55 + 0.1 * random(), height: 1 },
+      { x: 0.82, height: 0.48 },
+      end,
+    ];
+  }
+  if (family === 4) {
+    const drift = [
+      start,
+      { x: 0.33, height: 0.24 },
+      { x: 0.61, height: 0.57 },
+      { x: 0.78 + 0.06 * random(), height: 1 },
+      { x: 0.92, height: 0.62 },
+      end,
+    ];
+    return random() < 0.5 ? drift : drift.reverse().map(({ x, height }) => ({ x: 1 - x, height }));
   }
   return [
     start,

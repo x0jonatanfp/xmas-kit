@@ -287,19 +287,24 @@ describe("caps decoration", () => {
     expect(first).not.toBe(second);
   });
 
-  it("hangs one to three small drops from the cornice", () => {
-    document.body.innerHTML = '<div data-xmas-cap></div>';
-    setWidth(marked(), 300);
+  it("joins the drops to the cornice and allows a cap without drops", () => {
+    document.body.innerHTML = '<div id="panel" data-xmas-cap></div><div id="mound" data-xmas-cap></div>';
+    const panel = marked();
+    const dryPanel = document.getElementById("mound")!;
+    setWidth(panel, 300);
+    setWidth(dryPanel, 300);
 
     mountCaps({ depth: 12 });
 
-    const d = partOf(marked(), "drips")?.getAttribute("d") ?? "";
-    const drops = d.match(/M /g) ?? [];
-    expect(drops.length).toBeGreaterThanOrEqual(1);
-    expect(drops.length).toBeLessThanOrEqual(3);
-    const ys = ysOf(marked(), "drips");
-    expect(Math.min(...ys)).toBeGreaterThanOrEqual(12);
-    expect(Math.max(...ys)).toBeLessThanOrEqual(12 + CORNICE_THICKNESS + DRIP_BAND);
+    const d = partOf(panel, "drips")?.getAttribute("d") ?? "";
+    expect(d.match(/M /g)).toHaveLength(3);
+    const coordinates = d.match(/-?\d+(?:\.\d+)?/g)?.map(Number);
+    const firstDropTop = ysOf(panel, "drips")[0];
+    expect(firstDropTop).toBe(12 + CORNICE_THICKNESS);
+    expect(coordinates?.every(Number.isFinite)).toBe(true);
+    expect(d).toContain(" C ");
+    expect(d).toContain(" A ");
+    expect(partOf(dryPanel, "drips")?.getAttribute("d")).toBe("");
   });
 
   it("follows the top corner radii", () => {

@@ -168,11 +168,12 @@ export function createCapsDecoration(options: CapsOptions = {}): CapsDecoration 
     }
     cap.svg.setAttribute("viewBox", `0 0 ${Math.max(width, 1)} ${Math.max(layerHeight, 1)}`);
     cap.gradient.setAttribute("y2", String(Math.max(layerHeight, 1)));
-    cap.mound.setAttribute("d", capPath(capProfile(width, depth, cap.seed, radii), depth));
+    const profile = capProfile(width, depth, cap.seed, radii);
+    cap.mound.setAttribute("d", capPath(profile, depth));
     cap.cornice.setAttribute("d", capCornicePath(width, radii, depth, CORNICE_THICKNESS));
     cap.drips.setAttribute(
       "d",
-      capDrips(width, cap.seed, radii)
+      capDrips(profile, cap.seed)
         .map((drip) => capDripPath(drip, dripTop))
         .join(" "),
     );

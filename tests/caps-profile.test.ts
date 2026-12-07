@@ -13,6 +13,11 @@ import {
 const heights = (points: ReturnType<typeof capProfile>) => points.map((point) => point.height);
 const xs = (points: ReturnType<typeof capProfile>) => points.map((point) => point.x);
 
+const peaksOf = (points: ReturnType<typeof capProfile>) => points.filter((point, index) =>
+  index > 0 && index < points.length - 1 &&
+  point.height > points[index - 1]!.height && point.height > points[index + 1]!.height,
+);
+
 describe("capProfile", () => {
   it("draws the same shape for the same seed", () => {
     expect(capProfile(320, 12, 7)).toEqual(capProfile(320, 12, 7));
@@ -21,9 +26,9 @@ describe("capProfile", () => {
   it("draws an offset crest, a broad mound and two lobes at the same width", () => {
     const width = 320;
     const depth = 12;
-    const offset = capProfile(width, depth, 0);
-    const broad = capProfile(width, depth, 1);
-    const double = heights(capProfile(width, depth, 2));
+    const offset = capProfile(width, depth, 12);
+    const broad = capProfile(width, depth, 3);
+    const double = heights(capProfile(width, depth, 0));
     const crest = offset.find((point) => point.height === depth)!.x / width;
 
     expect(crest).toBeGreaterThanOrEqual(0.25);
@@ -38,6 +43,37 @@ describe("capProfile", () => {
     const valley = Math.min(...double.slice(peaks[0]!, peaks[1]! + 1)) / depth;
     expect(valley).toBeGreaterThanOrEqual(0.55);
     expect(valley).toBeLessThanOrEqual(0.75);
+  });
+
+  it("draws a shoulder and a steep-sided drift from distinct seeds", () => {
+    const shoulder = peaksOf(capProfile(320, 12, 4));
+    expect(shoulder).toHaveLength(2);
+    expect(shoulder[0]?.height).toBeCloseTo(12 * 0.66);
+    expect(shoulder[1]?.height).toBe(12);
+
+    const drift = peaksOf(capProfile(320, 12, 5));
+    expect(drift).toHaveLength(1);
+    expect(drift[0]?.x).toBeLessThan(320 * 0.22);
+    expect(drift[0]?.height).toBe(12);
+  });
+
+  it("adds lobes on wide spans and retains the same normalized crests within a width band", () => {
+    const sizes = [419, 420, 590, 600, 780, 3000];
+    const profiles = sizes.map((width) => capProfile(width, 18, 8));
+
+    expect(profiles.map((profile) => peaksOf(profile).length)).toEqual([1, 3, 3, 4, 5, 6]);
+    for (const profile of profiles) {
+      expect(profile[0]?.height).toBe(0);
+      expect(profile.at(-1)?.height).toBe(0);
+      expect(Math.max(...heights(profile))).toBe(18);
+      expect(profile.length).toBeLessThanOrEqual(97);
+    }
+
+    const medium = peaksOf(profiles[1]!);
+    peaksOf(profiles[2]!).forEach(({ x, height }, index) => {
+      expect(x / 590).toBeCloseTo(medium[index]!.x / 420, 8);
+      expect(height).toBeCloseTo(medium[index]!.height, 8);
+    });
   });
 
   it("never goes below zero and touches zero at both ends", () => {
@@ -55,8 +91,8 @@ describe("capProfile", () => {
   });
 
   it("tapers smoothly to the baseline without exceeding the depth", () => {
-    for (const seed of [0, 1, 2]) {
-      const profile = heights(capProfile(900, 20, seed));
+    for (const seed of [3, 4, 12]) {
+      const profile = heights(capProfile(400, 20, seed));
       expect(Math.max(...profile)).toBe(20);
       expect(profile[1]).toBeLessThan(1);
       expect(profile.at(-2)).toBeLessThan(1);
@@ -155,47 +191,53 @@ describe("capCornicePath", () => {
 });
 
 describe("capDrips", () => {
-  it("hangs the same drops for the same seed", () => {
-    expect(capDrips(320, 9)).toEqual(capDrips(320, 9));
-    expect(capDrips(320, 9)).not.toEqual(capDrips(320, 10));
+  it("is deterministic and favours zero or one drop", () => {
+    const counts = Array.from({ length: 60 }, (_, seed) => {
+      const profile = capProfile(420, 12, seed);
+      const drops = capDrips(profile, seed);
+
+      expect(drops).toEqual(capDrips(profile, seed));
+      return drops.length;
+    });
+    expect(new Set(counts)).toEqual(new Set([0, 1, 2, 3]));
+    expect(counts.filter((count) => count <= 1).length).toBeGreaterThan(40);
   });
 
-  it("hangs between one and three small drops", () => {
-    for (const seed of [1, 2, 3, 4, 5, 6, 7, 8]) {
-      const drips = capDrips(420, seed);
-      expect(drips.length).toBeGreaterThanOrEqual(1);
-      expect(drips.length).toBeLessThanOrEqual(3);
-      for (const drip of drips) {
-        expect(drip.radius).toBeGreaterThan(0);
+  it("sits under loaded snow without overlapping, clipping the corners or exceeding the drip band", () => {
+    const shapes = new Set<boolean>();
+    for (let seed = 0; seed < 30; seed += 1) {
+      const profile = capProfile(300, 12, seed, [30, 40]);
+      const drips = capDrips(profile, seed);
+      drips.forEach((drip, index) => {
+        shapes.add(drip.long);
+        expect(drip.x - drip.radius).toBeGreaterThanOrEqual(32);
+        expect(drip.x + drip.radius).toBeLessThanOrEqual(258);
+        expect(profile.find((point) => point.x === drip.x)!.height).toBeGreaterThanOrEqual(12 * 0.65);
         expect(drip.length).toBeGreaterThanOrEqual(drip.radius * 2);
-      }
+        expect(drip.length).toBeLessThanOrEqual(5.5);
+        for (const other of drips.slice(index + 1)) {
+          expect(Math.abs(drip.x - other.x)).toBeGreaterThanOrEqual(drip.radius + other.radius + 2);
+        }
+      });
     }
+    expect(shapes).toEqual(new Set([false, true]));
   });
 
-  it("stays away from the corners", () => {
-    const left = 30;
-    const right = 300 - 40;
-    const margin = (right - left) * 0.18;
-
-    for (const drip of capDrips(300, 12, [30, 40])) {
-      expect(drip.x).toBeGreaterThanOrEqual(left + margin - 1e-9);
-      expect(drip.x).toBeLessThanOrEqual(right - margin + 1e-9);
-    }
-  });
-
-  it("draws nothing on an element without width", () => {
-    expect(capDrips(0, 3)).toEqual([]);
+  it("draws no drops without snow or space", () => {
+    expect(capDrips(capProfile(0, 12, 3), 3)).toEqual([]);
+    expect(capDrips(capProfile(400, 0, 3), 3)).toEqual([]);
+    expect(capDrips(capProfile(1, 12, 3), 3)).toEqual([]);
   });
 });
 
 describe("capDripPath", () => {
-  it("draws a rounded drop hanging from the given line", () => {
-    const d = capDripPath({ x: 40, radius: 1.5, length: 5 }, 12);
+  it("draws a short rounded drop and a narrow tapered drop from the cornice", () => {
+    const short = capDripPath({ x: 40, radius: 1.5, length: 3.5, long: false }, 12);
+    const long = capDripPath({ x: 40, radius: 0.8, length: 5.5, long: true }, 12);
 
-    expect(d.startsWith("M 38.5 12")).toBe(true);
-    expect(d).toContain("A 1.5 1.5");
-    expect(d.endsWith("Z")).toBe(true);
-    expect(d).not.toContain("NaN");
+    expect(short).toMatch(/^M 38.5 12 .*A 1.5 1.5.*Z$/);
+    expect(long).toMatch(/^M 39.2 12 C .*40 17.5.*40.8 12 Z$/);
+    expect(short + long).not.toContain("NaN");
   });
 });
 
