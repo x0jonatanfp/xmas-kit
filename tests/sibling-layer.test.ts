@@ -2,6 +2,7 @@ import { createSiblingLayer } from "../src/sibling-layer";
 import {
   restoreOffsetParent,
   stubContainer,
+  stubFrames,
   stubOffsetParent,
   stubRect,
 } from "./support/browser";
@@ -14,10 +15,20 @@ const tree = () => {
   };
 };
 
-const layerFor = (target: Element) => createSiblingLayer(target, document.createElement("div"));
+const mounted: ReturnType<typeof createSiblingLayer>[] = [];
+const layerFor = (target: Element) => {
+  const layer = createSiblingLayer(target, document.createElement("div"));
+  mounted.push(layer);
+  return layer;
+};
 
 describe("sibling layer", () => {
   afterEach(() => {
+    for (const layer of mounted.splice(0)) {
+      layer.remove();
+    }
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
     restoreOffsetParent();
     Object.defineProperty(window, "scrollX", { configurable: true, value: 0 });
     Object.defineProperty(window, "scrollY", { configurable: true, value: 0 });
@@ -111,6 +122,70 @@ describe("sibling layer", () => {
     expect(layer.element.style.width).toBe("90px");
     expect(layer.element.style.left).toBe("3px");
     expect(layer.element.style.top).toBe("-40px");
+  });
+
+  it("repositions a sticky target after page scroll", () => {
+    const { panel } = tree();
+    const frames = stubFrames();
+    panel.style.position = "sticky";
+    stubRect(panel, { top: 150, width: 200 });
+    const layer = layerFor(panel);
+    layer.place({ y: -12 });
+
+    Object.defineProperty(window, "scrollY", { configurable: true, value: 200 });
+    stubRect(panel, { top: 0, width: 200 });
+    document.dispatchEvent(new Event("scroll"));
+
+    expect(layer.element.style.top).toBe("138px");
+    frames.next(16);
+    expect(layer.element.style.top).toBe("188px");
+  });
+
+  it("batches nested non-bubbling scroll events for several layers in one frame", () => {
+    const { board, panel } = tree();
+    const frames = stubFrames();
+    stubRect(panel, { top: 100, width: 200 });
+    const first = layerFor(panel);
+    const second = layerFor(panel);
+    first.place({ y: -12 });
+    second.place({ y: 30, width: 50 });
+
+    stubRect(panel, { top: 25, width: 200 });
+    const measure = vi.spyOn(panel, "getBoundingClientRect");
+    document.body.append(document.createElement("aside"));
+    document.querySelector("aside")!.dispatchEvent(new Event("scroll"));
+    expect(frames.request).not.toHaveBeenCalled();
+    board.dispatchEvent(new Event("scroll"));
+    board.dispatchEvent(new Event("scroll"));
+
+    expect(frames.request).toHaveBeenCalledTimes(1);
+    expect(measure).not.toHaveBeenCalled();
+    frames.next(16);
+    expect(measure).toHaveBeenCalledTimes(2);
+    expect(first.element.style.top).toBe("13px");
+    expect(second.element.style.top).toBe("55px");
+    expect(second.element.style.width).toBe("50px");
+  });
+
+  it("cancels the queued frame and removes the capturing listener after the last layer", () => {
+    const { board, panel } = tree();
+    const before = board.innerHTML;
+    const frames = stubFrames();
+    const add = vi.spyOn(window, "addEventListener");
+    const remove = vi.spyOn(window, "removeEventListener");
+    const layer = layerFor(panel);
+    layer.place();
+    const listener = add.mock.calls.find(([name]) => name === "scroll")?.[1];
+
+    expect(add).toHaveBeenCalledWith("scroll", listener, { capture: true, passive: true });
+    board.dispatchEvent(new Event("scroll"));
+    layer.remove();
+    expect(remove).toHaveBeenCalledWith("scroll", listener, true);
+    expect(frames.cancel).toHaveBeenCalledTimes(1);
+    expect(frames.isWaiting()).toBe(false);
+    expect(board.innerHTML).toBe(before);
+    board.dispatchEvent(new Event("scroll"));
+    expect(frames.request).toHaveBeenCalledTimes(1);
   });
 
   it("takes the layer away without touching the target", () => {

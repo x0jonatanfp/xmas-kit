@@ -168,7 +168,7 @@ If your site swaps the whole `<body>` on navigation (single-page routers, Astro'
 
 ## Limits
 
-- Elements with `position: sticky` are placed where they are when the layer is measured: the layers do not follow scrolling.
+- Sibling layers track sticky targets as the page or a scroll container moves.
 - The decorations are meant for a page that is taller than a screen: a fixed tree and a fixed garland sit over whatever is at the edges.
 
 ## Development

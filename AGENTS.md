@@ -49,6 +49,6 @@ Public, MIT. All modules are built and covered by tests: snow, caps, lights, tre
 
 ## Gotchas
 
-- Elements marked for the hat, the tree or the caps may clip their content: a clipping element gets a sibling layer (`src/sibling-layer.ts`) positioned from its rectangle instead of a child layer, and it is not recomputed on scroll.
+- Decorations on clipping elements use a sibling layer (`src/sibling-layer.ts`) positioned from the target rectangle. Page and ancestor scroll events reposition affected siblings together in one frame.
 - A site that swaps the whole `<body>` on navigation must `destroy()` and `init()` the kit after each swap, because the canvas and the toggle live in `<body>`.
 - The drawings are hand-made for this library; do not copy code or assets from other projects.

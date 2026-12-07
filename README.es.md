@@ -168,7 +168,7 @@ Si tu web sustituye todo el `<body>` al navegar (routers de aplicación de una p
 
 ## Límites
 
-- Los elementos con `position: sticky` quedan donde están cuando se mide la capa: las capas no siguen el desplazamiento.
+- Las capas hermanas siguen a los elementos con `position: sticky` al desplazar la página o un contenedor.
 - Las decoraciones están pensadas para una página más alta que la pantalla: un árbol fijo y una guirnalda fija se quedan sobre lo que haya en los bordes.
 
 ## Desarrollo
