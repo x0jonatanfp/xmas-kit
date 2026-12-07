@@ -4,7 +4,7 @@ Zero-dependency Christmas decorations for any website: falling snow, snow restin
 
 Spanish version: [README.es.md](README.es.md).
 
-Status: published on npm and MIT licensed. The only runtime is the browser: no framework, no dependencies, 33 KB minified (12.5 KB gzipped).
+Status: published on npm and MIT licensed. The only runtime is the browser: no framework, no dependencies, 35 KB minified (13.7 KB gzipped).
 
 ## What it does
 

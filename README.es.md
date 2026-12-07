@@ -4,7 +4,7 @@ Decoración navideña sin dependencias para cualquier web: nieve que cae, nieve 
 
 Versión en inglés: [README.md](README.md).
 
-Estado: publicada en npm y con licencia MIT. El único entorno es el navegador: sin framework, sin dependencias, 33 KB minificada (12,5 KB comprimida).
+Estado: publicada en npm y con licencia MIT. El único entorno es el navegador: sin framework, sin dependencias, 35 KB minificada (13,7 KB comprimida).
 
 ## Qué hace
 
