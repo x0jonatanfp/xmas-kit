@@ -4,7 +4,7 @@ Zero-dependency Christmas decorations for any website: falling snow, snow restin
 
 Spanish version: [README.es.md](README.es.md).
 
-Status: published on npm and MIT licensed. The only runtime is the browser: no framework, no dependencies, 35 KB minified (13.7 KB gzipped).
+Status: published on npm and MIT licensed. The only runtime is the browser: no framework, no dependencies, 36 KB minified (14 KB gzipped).
 
 ## What it does
 
@@ -164,6 +164,7 @@ If your site swaps the whole `<body>` on navigation (single-page routers, Astro'
 - Everything decorative is `aria-hidden` and ignores the pointer. Only the toggle is a real `<button>`, with `aria-pressed`, a visible focus ring and a 44 px target.
 - With `prefers-reduced-motion: reduce` there is no falling snow and nothing moves. Caps, hat, tree and lights stay on screen, still and lit.
 - Only `transform` and `opacity` are animated. There is at most one animation loop, and it stops when the tab is hidden and when the kit is off.
+- Panels are measured together and painted afterwards, and the kit ignores its own layers when it watches the page, so decorating does not force a reflow per panel.
 - The browsers it has been run in are recent Chromium. Safari and Firefox are not tested yet.
 
 ## Limits

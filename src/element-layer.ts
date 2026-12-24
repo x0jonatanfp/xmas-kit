@@ -13,8 +13,10 @@ export function clipsContent(style: CSSStyleDeclaration): boolean {
   );
 }
 
-export function positionRelative(element: StyledElement): InlinePosition {
-  const computed = getComputedStyle(element).position;
+export function positionRelative(
+  element: StyledElement,
+  computed = getComputedStyle(element).position,
+): InlinePosition {
   const inline = computed === "" || computed === STATIC ? element.style.position : null;
   if (inline === null) {
     return { restore() {} };

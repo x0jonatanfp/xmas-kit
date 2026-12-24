@@ -233,6 +233,17 @@ describe("hat decoration", () => {
     expect(layerOf()?.style.top).toBe("-55px");
   });
 
+  it("measures a new target once", () => {
+    document.body.innerHTML = '<div data-xmas-hat></div>';
+    const brand = document.querySelector("[data-xmas-hat]") as HTMLElement;
+    stubRect(brand, { width: 100 });
+    const measure = vi.spyOn(brand, "getBoundingClientRect");
+
+    mountHat();
+
+    expect(measure).toHaveBeenCalledTimes(1);
+  });
+
   it("picks up targets added after mounting", async () => {
     mountHat();
     const brand = document.createElement("div");

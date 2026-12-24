@@ -10,6 +10,7 @@ export interface SiblingLayerOptions {
 
 export interface SiblingLayer {
   element: HTMLElement;
+  measure(placement?: SiblingPlacement): () => void;
   place(placement?: SiblingPlacement): void;
   remove(): void;
 }
@@ -20,7 +21,7 @@ const PIXEL = "px";
 
 interface ScrollPlacement {
   target: Element;
-  update(): void;
+  measure(): () => void;
 }
 
 const layers = new Set<ScrollPlacement>();
@@ -38,10 +39,11 @@ function onScroll(event: Event): void {
   if (pending.size > 0 && scrollFrame === null) {
     scrollFrame = requestAnimationFrame(() => {
       scrollFrame = null;
-      for (const layer of pending) {
-        layer.update();
-      }
+      const paints = [...pending].map((layer) => layer.measure());
       pending.clear();
+      for (const paint of paints) {
+        paint();
+      }
     });
   }
 }
@@ -82,37 +84,42 @@ export function createSiblingLayer(
     element.style.top = `${Math.round(top)}${PIXEL}`;
   };
 
+  element.style.position = ABSOLUTE;
+
   let placement: SiblingPlacement = {};
   const scrollPlacement = {
     target,
-    update() {
+    measure() {
       const rect = target.getBoundingClientRect();
-      const dx = placement.x ?? 0;
-      const dy = placement.y ?? 0;
-      element.style.width = `${Math.round(placement.width ?? rect.width)}${PIXEL}`;
+      const { x = 0, y = 0, width = rect.width } = placement;
       element.hidden = rect.width <= 0;
       const fixed = getComputedStyle(target).position === FIXED;
       element.style.position = fixed ? FIXED : ABSOLUTE;
-      if (fixed && !element.offsetParent) {
-        placeAt(rect.left + dx, rect.top + dy);
-        return;
-      }
-      const origin = containerOrigin(element);
-      placeAt(rect.left - origin.left + dx, rect.top - origin.top + dy);
+      const origin =
+        fixed && !element.offsetParent ? { left: 0, top: 0 } : containerOrigin(element);
+      return () => {
+        element.style.width = `${Math.round(width)}${PIXEL}`;
+        placeAt(rect.left - origin.left + x, rect.top - origin.top + y);
+      };
     },
+  };
+
+  const measure = (next: SiblingPlacement = {}) => {
+    placement = next;
+    if (layers.size === 0) {
+      window.addEventListener("scroll", onScroll, { capture: true, passive: true });
+    }
+    layers.add(scrollPlacement);
+    clearPending(scrollPlacement);
+    return scrollPlacement.measure();
   };
 
   return {
     element,
+    measure,
 
-    place(next: SiblingPlacement = {}) {
-      placement = next;
-      if (layers.size === 0) {
-        window.addEventListener("scroll", onScroll, { capture: true, passive: true });
-      }
-      layers.add(scrollPlacement);
-      clearPending(scrollPlacement);
-      scrollPlacement.update();
+    place(next) {
+      measure(next)();
     },
 
     remove() {

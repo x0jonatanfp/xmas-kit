@@ -399,6 +399,41 @@ describe("caps decoration", () => {
     expect(layerOf(marked())?.style.height).not.toBe("");
   });
 
+  it("measures every panel once before painting any of them", () => {
+    document.body.innerHTML =
+      '<div data-xmas-cap></div><div data-xmas-cap style="overflow: hidden"></div><div data-xmas-cap></div>';
+    const steps: string[] = [];
+    for (const panel of document.querySelectorAll("[data-xmas-cap]")) {
+      const box = { left: 0, top: 0, width: 200, height: 80 } as DOMRect;
+      Object.defineProperty(panel, "clientWidth", {
+        configurable: true,
+        get: () => {
+          steps.push("measure");
+          return 200;
+        },
+      });
+      Object.defineProperty(panel, "getBoundingClientRect", {
+        configurable: true,
+        value: () => {
+          steps.push("measure");
+          return box;
+        },
+      });
+    }
+    const setAttribute = Element.prototype.setAttribute;
+    vi.spyOn(Element.prototype, "setAttribute").mockImplementation(function (this: Element, name, value) {
+      if (name === "viewBox") {
+        steps.push("paint");
+      }
+      setAttribute.call(this, name, value);
+    });
+
+    mountCaps({ depth: 10 });
+
+    expect(steps.filter((step) => step === "paint")).toHaveLength(3);
+    expect(steps.lastIndexOf("measure")).toBeLessThan(steps.indexOf("paint"));
+  });
+
   it("picks up elements added after mounting", async () => {
     mountCaps({ depth: 10 });
     const panel = document.createElement("section");

@@ -4,7 +4,7 @@ Decoración navideña sin dependencias para cualquier web: nieve que cae, nieve 
 
 Versión en inglés: [README.md](README.md).
 
-Estado: publicada en npm y con licencia MIT. El único entorno es el navegador: sin framework, sin dependencias, 35 KB minificada (13,7 KB comprimida).
+Estado: publicada en npm y con licencia MIT. El único entorno es el navegador: sin framework, sin dependencias, 36 KB minificada (14 KB comprimida).
 
 ## Qué hace
 
@@ -164,6 +164,7 @@ Si tu web sustituye todo el `<body>` al navegar (routers de aplicación de una p
 - Todo lo decorativo va con `aria-hidden` y no recibe el puntero. Solo el botón es un `<button>` de verdad, con `aria-pressed`, foco visible y 44 px de área táctil.
 - Con `prefers-reduced-motion: reduce` no cae nieve y nada se mueve. Los montículos, el gorro, el árbol y las luces siguen a la vista, quietos y encendidos.
 - Solo se animan `transform` y `opacity`. Hay como mucho un bucle de animación, que se detiene con la pestaña oculta y con el kit apagado.
+- Los paneles se miden todos juntos y se pintan después, y el kit no cuenta sus propias capas al vigilar la página, así que decorar no fuerza un recálculo por panel.
 - Los navegadores en los que se ha probado son Chromium recientes. Safari y Firefox todavía no se han probado.
 
 ## Límites

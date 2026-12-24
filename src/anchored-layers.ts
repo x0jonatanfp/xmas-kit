@@ -1,4 +1,5 @@
 import { positionRelative, type InlinePosition, type StyledElement } from "./element-layer";
+import { observePage } from "./page-observer";
 import { createSiblingLayer, type SiblingLayer } from "./sibling-layer";
 
 export interface AnchoredLayer {
@@ -82,10 +83,8 @@ export function createAnchoredLayers(options: AnchoredLayersOptions): AnchoredLa
       layer.style.position = "absolute";
       element.append(layer);
     }
-    const entry: Entry = { element, layer, sibling, placement, container: null };
-    entries.set(element, entry);
+    entries.set(element, { element, layer, sibling, placement, container: null });
     resizeObserver?.observe(element);
-    draw(entry);
   };
 
   const remove = (entry: Entry) => {
@@ -141,13 +140,7 @@ export function createAnchoredLayers(options: AnchoredLayersOptions): AnchoredLa
       sync();
       window.addEventListener("resize", schedule);
       window.addEventListener("load", schedule);
-      if (typeof MutationObserver !== "undefined") {
-        mutationObserver = new MutationObserver(() => schedule());
-        mutationObserver.observe(document.body ?? document.documentElement, {
-          childList: true,
-          subtree: true,
-        });
-      }
+      mutationObserver = observePage(schedule);
     },
 
     unmount() {

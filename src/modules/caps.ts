@@ -15,6 +15,7 @@ import {
   type StyledElement,
 } from "../element-layer";
 import { LAYER_ORDER } from "../layers";
+import { observePage } from "../page-observer";
 import { createSiblingLayer, type SiblingLayer } from "../sibling-layer";
 
 export interface CapsOptions {
@@ -54,6 +55,17 @@ interface Cap {
   cornice: SVGPathElement;
   drips: SVGPathElement;
   placement: InlinePosition | null;
+}
+
+interface Panel {
+  element: StyledElement;
+  clips: boolean;
+  position: string;
+}
+
+function readPanel(element: StyledElement): Panel {
+  const style = getComputedStyle(element);
+  return { element, clips: clipsContent(style), position: style.position };
 }
 
 function nextGradientId(): string {
@@ -146,7 +158,7 @@ export function createCapsDecoration(options: CapsOptions = {}): CapsDecoration 
     }
   };
 
-  const draw = (cap: Cap) => {
+  const measure = (cap: Cap): (() => void) => {
     const style = getComputedStyle(cap.element);
     const width = cap.sibling ? boxWidth(cap.element) : measureWidth(cap.element);
     const depth = Math.max(0, fixedDepth ?? defaultCapDepth(width, cap.seed));
@@ -157,30 +169,33 @@ export function createCapsDecoration(options: CapsOptions = {}): CapsDecoration 
     const layerHeight = depth + CORNICE_THICKNESS + DRIP_BAND;
     const dripTop = depth + CORNICE_THICKNESS;
     const lift = -(depth + borderTopWidth(style));
-
-    cap.layer.style.height = `${layerHeight}px`;
-    cap.layer.style.zIndex = String(zIndex);
-    cap.layer.style.transformOrigin = `50% ${depth}px`;
-    if (cap.sibling) {
-      cap.sibling.place({ y: lift });
-    } else {
-      cap.layer.style.top = `${lift}px`;
-    }
-    cap.svg.setAttribute("viewBox", `0 0 ${Math.max(width, 1)} ${Math.max(layerHeight, 1)}`);
-    cap.gradient.setAttribute("y2", String(Math.max(layerHeight, 1)));
-    const profile = capProfile(width, depth, cap.seed, radii);
-    cap.mound.setAttribute("d", capPath(profile, depth));
-    cap.cornice.setAttribute("d", capCornicePath(width, radii, depth, CORNICE_THICKNESS));
-    cap.drips.setAttribute(
-      "d",
-      capDrips(profile, cap.seed)
-        .map((drip) => capDripPath(drip, dripTop))
-        .join(" "),
-    );
+    const placeSibling = cap.sibling?.measure({ y: lift });
     watchContainer(cap);
+
+    return () => {
+      cap.layer.style.height = `${layerHeight}px`;
+      cap.layer.style.zIndex = String(zIndex);
+      cap.layer.style.transformOrigin = `50% ${depth}px`;
+      if (placeSibling) {
+        placeSibling();
+      } else {
+        cap.layer.style.top = `${lift}px`;
+      }
+      cap.svg.setAttribute("viewBox", `0 0 ${Math.max(width, 1)} ${Math.max(layerHeight, 1)}`);
+      cap.gradient.setAttribute("y2", String(Math.max(layerHeight, 1)));
+      const profile = capProfile(width, depth, cap.seed, radii);
+      cap.mound.setAttribute("d", capPath(profile, depth));
+      cap.cornice.setAttribute("d", capCornicePath(width, radii, depth, CORNICE_THICKNESS));
+      cap.drips.setAttribute(
+        "d",
+        capDrips(profile, cap.seed)
+          .map((drip) => capDripPath(drip, dripTop))
+          .join(" "),
+      );
+    };
   };
 
-  const decorate = (element: StyledElement) => {
+  const decorate = ({ element, clips, position }: Panel) => {
     let seed = seeds.get(element);
     if (seed === undefined) {
       seed = capSeed(sequence, element.id);
@@ -210,16 +225,14 @@ export function createCapsDecoration(options: CapsOptions = {}): CapsDecoration 
     svg.append(defs, mound, cornice, drips);
     layer.append(svg);
 
-    const sibling = clipsContent(getComputedStyle(element))
-      ? createSiblingLayer(element, layer)
-      : null;
+    const sibling = clips ? createSiblingLayer(element, layer) : null;
     let placement: InlinePosition | null = null;
     if (!sibling) {
-      placement = positionRelative(element);
+      placement = positionRelative(element, position);
       element.append(layer);
     }
 
-    const cap: Cap = {
+    caps.set(element, {
       element,
       seed,
       layer,
@@ -231,10 +244,8 @@ export function createCapsDecoration(options: CapsOptions = {}): CapsDecoration 
       cornice,
       drips,
       placement,
-    };
-    caps.set(element, cap);
+    });
     resizeObserver?.observe(element);
-    draw(cap);
   };
 
   const remove = (cap: Cap) => {
@@ -251,17 +262,18 @@ export function createCapsDecoration(options: CapsOptions = {}): CapsDecoration 
 
   const sync = () => {
     const elements = Array.from(document.querySelectorAll<StyledElement>(selector));
-    for (const element of elements) {
-      if (!caps.has(element)) {
-        decorate(element);
-      }
+    const added = elements.filter((element) => !caps.has(element)).map(readPanel);
+    for (const panel of added) {
+      decorate(panel);
     }
     for (const cap of [...caps.values()]) {
       if (!elements.includes(cap.element)) {
         remove(cap);
-        continue;
       }
-      draw(cap);
+    }
+    const paints = [...caps.values()].map(measure);
+    for (const paint of paints) {
+      paint();
     }
   };
 
@@ -289,13 +301,7 @@ export function createCapsDecoration(options: CapsOptions = {}): CapsDecoration 
       sync();
       window.addEventListener("resize", schedule);
       window.addEventListener("load", schedule);
-      if (typeof MutationObserver !== "undefined") {
-        mutationObserver = new MutationObserver(() => schedule());
-        mutationObserver.observe(document.body ?? document.documentElement, {
-          childList: true,
-          subtree: true,
-        });
-      }
+      mutationObserver = observePage(schedule);
     },
 
     unmount() {

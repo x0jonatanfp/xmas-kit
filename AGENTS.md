@@ -27,6 +27,7 @@ npm: `make publish` (clean tree) runs the checks, a `pnpm publish --dry-run` and
 - `src/season.ts`: date window (`MM-DD` to `MM-DD`, may cross the new year).
 - `src/lights-rhythm.ts`: carol beats and wave delays for the CSS-only garland pulses.
 - `src/motion.ts`: `prefers-reduced-motion`.
+- `src/page-observer.ts`: tells the modules when the page changes, ignoring the kit's own layers.
 - `src/styles.ts`: the single injected `<style data-xmas-kit>`.
 - `src/modules/<name>.ts`: one decoration each. Every module exposes `mount()` and `unmount()` and must leave the DOM exactly as it found it after `unmount()`.
 - `src/svg/`: hand-drawn SVG strings (tree, hat, bulbs). Nothing is copied from other projects.
@@ -49,6 +50,9 @@ Public, MIT. All modules are built and covered by tests: snow, caps, lights, tre
 
 ## Gotchas
 
+- Read every box first and write afterwards: `measure()` returns the paint to run once everything is measured. Mixing both panel by panel forces a reflow per panel.
+- A new decoration must add its layer class to `DECORATION_SELECTOR` (`src/page-observer.ts`), or its own nodes will trigger redraws. `tests/kit.test.ts` checks it.
+- The garland keeps its bulbs while its width does not change: recreating them is the most expensive thing the kit does.
 - Decorations on clipping elements use a sibling layer (`src/sibling-layer.ts`) positioned from the target rectangle. Page and ancestor scroll events reposition affected siblings together in one frame.
 - A site that swaps the whole `<body>` on navigation must `destroy()` and `init()` the kit after each swap, because the canvas and the toggle live in `<body>`.
 - The drawings are hand-made for this library; do not copy code or assets from other projects.

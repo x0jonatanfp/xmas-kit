@@ -167,6 +167,31 @@ describe("sibling layer", () => {
     expect(second.element.style.width).toBe("50px");
   });
 
+  it("measures every layer before moving any of them on scroll", () => {
+    const { panel } = tree();
+    const frames = stubFrames();
+    stubRect(panel, { top: 100, width: 200 });
+    const first = layerFor(panel);
+    const second = layerFor(panel);
+    first.place();
+    second.place();
+    const topsWhenMeasured: string[] = [];
+    Object.defineProperty(panel, "getBoundingClientRect", {
+      configurable: true,
+      value: () => {
+        topsWhenMeasured.push(first.element.style.top);
+        return { left: 0, top: 40, width: 200, height: 0 } as DOMRect;
+      },
+    });
+
+    document.dispatchEvent(new Event("scroll"));
+    frames.next(16);
+
+    expect(topsWhenMeasured).toEqual(["100px", "100px"]);
+    expect(first.element.style.top).toBe("40px");
+    expect(second.element.style.top).toBe("40px");
+  });
+
   it("cancels the queued frame and removes the capturing listener after the last layer", () => {
     const { board, panel } = tree();
     const before = board.innerHTML;

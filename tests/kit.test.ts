@@ -289,6 +289,19 @@ describe("init", () => {
     expect(document.body.children).toHaveLength(1);
   });
 
+  it("does not redraw because of its own decorations", async () => {
+    document.body.innerHTML =
+      '<header data-xmas-hat></header><article data-xmas-cap></article><section data-xmas-tree></section>';
+    const kit = init({ season: false, snow: false });
+
+    await new Promise((resolve) => setTimeout(resolve, 0));
+
+    expect(document.querySelector("button.xmas-toggle")).not.toBeNull();
+    expect(document.querySelector(".xmas-lights-layer")).not.toBeNull();
+    expect(frames.request).not.toHaveBeenCalled();
+    kit.destroy();
+  });
+
   it("stacks the decorations in one known order", () => {
     document.body.innerHTML = '<article data-xmas-cap></article><a data-xmas-hat>Home</a>';
 

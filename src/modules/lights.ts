@@ -70,6 +70,7 @@ export function createLightsDecoration(options: LightsOptions = {}): LightsDecor
   let container: Element | null = null;
   let resizeObserver: ResizeObserver | null = null;
   let frameId: number | null = null;
+  let drawnWidth: number | null = null;
   let mounted = false;
 
   const span = () => {
@@ -93,11 +94,10 @@ export function createLightsDecoration(options: LightsOptions = {}): LightsDecor
     }
   };
 
-  const draw = () => {
+  const hang = (width: number) => {
     if (!layer || !root || !wire || !group || !paint) {
       return;
     }
-    const width = span();
     const layout = lightsLayout(width, spacing);
     layer.style.height = `${layout.height}px`;
     root.setAttribute("viewBox", `0 0 ${Math.max(width, 1)} ${Math.max(layout.height, 1)}`);
@@ -111,6 +111,14 @@ export function createLightsDecoration(options: LightsOptions = {}): LightsDecor
         return drawBulb(bulb, color, layout.scale, palette[color]!, strand, delay);
       }),
     );
+  };
+
+  const draw = () => {
+    const width = span();
+    if (width !== drawnWidth) {
+      hang(width);
+      drawnWidth = width;
+    }
     if (sibling && target) {
       sibling.place({ y: Math.round(target.getBoundingClientRect().height) });
     }
@@ -216,6 +224,7 @@ export function createLightsDecoration(options: LightsOptions = {}): LightsDecor
       wire = null;
       paint = null;
       group = null;
+      drawnWidth = null;
       target = null;
     },
   };

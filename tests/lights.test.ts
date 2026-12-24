@@ -267,6 +267,33 @@ describe("lights decoration", () => {
     expect(resize.observed()).toContain(document.documentElement);
   });
 
+  it("keeps the bulbs it has while the width does not change", () => {
+    document.body.innerHTML = '<header><div id="banner" style="overflow: hidden"></div></header>';
+    const banner = document.getElementById("banner") as HTMLElement;
+    stubRect(banner, { width: 400, height: 60 });
+    mountLights({ target: "#banner" });
+    const before = bulbsOf();
+
+    stubRect(banner, { width: 400, height: 90 });
+    resize.trigger(banner);
+    frames.next(0);
+
+    expect(bulbsOf()).toHaveLength(before.length);
+    expect(bulbsOf().every((bulb, index) => bulb === before[index])).toBe(true);
+    expect(layerOf()?.style.top).toBe("90px");
+  });
+
+  it("hangs the bulbs again after it is taken down", () => {
+    const decoration = mountLights();
+    const before = bulbsOf().length;
+
+    decoration.unmount();
+    decoration.mount();
+
+    expect(before).toBeGreaterThan(0);
+    expect(bulbsOf()).toHaveLength(before);
+  });
+
   it("redraws when the target changes size", () => {
     document.body.innerHTML = '<div id="banner"></div>';
     const banner = document.getElementById("banner") as HTMLElement;
