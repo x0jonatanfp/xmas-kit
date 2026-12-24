@@ -15,9 +15,9 @@
 
 Before calling a change done: `pnpm typecheck && pnpm lint && pnpm test && pnpm build`.
 
-Releases: `make release` (needs a clean tree) runs those checks, computes the version from the commit types with `commit-and-tag-version` (`!` major, `feat` minor, `fix` patch, anything else nothing; one step lower while on 0.x), writes `CHANGELOG.md`, commits `chore(release)`, tags `v<version>` and pushes with the tags. Nobody edits the version or the changelog by hand.
+Version: every commit is a version and carries its own number in `package.json`. The message ends with `Version: minor` (something new, or a piece removed: second number) or `Version: patch` (anything else: third number). The first number only changes by hand. `.versioning.json` declares the package and the maintainer's tool writes the number before each commit: never edit it by hand.
 
-npm: `make publish` (clean tree) runs the checks, a `pnpm publish --dry-run` and then `pnpm publish`; it needs `npm login` first and asks for the two-factor code. Publish right after `make release`, so the npm version is the tagged one. A published version cannot be overwritten. The tarball ships `dist/`, both READMEs, the licence and `package.json` (check with `npm pack --dry-run`).
+npm: `make publish` (clean tree) runs the checks, a `pnpm publish --dry-run` and then `pnpm publish`; it needs `npm login` first and asks for the two-factor code. Tag the commit first (`v<version>`), so the npm version is the tagged one. The numbering was recalculated in December 2026 and is now below the published 1.1.1, so dependents on `^1.1.1` do not pick it up by themselves. A published version cannot be overwritten. The tarball ships `dist/`, both READMEs, the licence and `package.json` (check with `npm pack --dry-run`).
 
 ## Architecture
 
@@ -46,7 +46,7 @@ npm: `make publish` (clean tree) runs the checks, a `pnpm publish --dry-run` and
 
 ## Status
 
-Public, MIT. All modules are built and covered by tests: snow, caps, lights, tree, hat and the toggle. The first public release is 1.0.0; versions come from the commit types through `make release`.
+Public, MIT. All modules are built and covered by tests: snow, caps, lights, tree, hat and the toggle.
 
 ## Gotchas
 
