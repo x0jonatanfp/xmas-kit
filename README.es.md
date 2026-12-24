@@ -28,7 +28,7 @@ pnpm add xmas-kit
 También valen `npm install xmas-kit` y `yarn add xmas-kit`. Sin paso de compilación, carga la versión de etiqueta de script desde un CDN:
 
 ```html
-<script src="https://cdn.jsdelivr.net/npm/xmas-kit@1/dist/xmas-kit.global.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/xmas-kit@0/dist/xmas-kit.global.js"></script>
 ```
 
 ## Inicio rápido
@@ -36,7 +36,7 @@ También valen `npm install xmas-kit` y `yarn add xmas-kit`. Sin paso de compila
 Con una etiqueta de script:
 
 ```html
-<script src="https://cdn.jsdelivr.net/npm/xmas-kit@1/dist/xmas-kit.global.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/xmas-kit@0/dist/xmas-kit.global.js"></script>
 <script>
   XmasKit.init({ snow: true, toggle: true });
 </script>

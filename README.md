@@ -28,7 +28,7 @@ pnpm add xmas-kit
 `npm install xmas-kit` and `yarn add xmas-kit` work too. Without a build step, load the script build from a CDN:
 
 ```html
-<script src="https://cdn.jsdelivr.net/npm/xmas-kit@1/dist/xmas-kit.global.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/xmas-kit@0/dist/xmas-kit.global.js"></script>
 ```
 
 ## Quick start
@@ -36,7 +36,7 @@ pnpm add xmas-kit
 With a script tag:
 
 ```html
-<script src="https://cdn.jsdelivr.net/npm/xmas-kit@1/dist/xmas-kit.global.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/xmas-kit@0/dist/xmas-kit.global.js"></script>
 <script>
   XmasKit.init({ snow: true, toggle: true });
 </script>
