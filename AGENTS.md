@@ -15,7 +15,7 @@
 
 Before calling a change done: `pnpm typecheck && pnpm lint && pnpm test && pnpm build`.
 
-Version: every commit is a version and carries its own number in `package.json`. The message ends with `Version: minor` (something new, or a piece removed: second number) or `Version: patch` (anything else: third number). The first number only changes by hand. `.versioning.json` declares the package and the maintainer's tool writes the number before each commit: never edit it by hand.
+Version: every commit is a version and carries its own number in `package.json`. Something new, or a piece removed, raises the second number; anything else raises the third. The commit message does not mention the version. The first number only changes on request. `.versioning.json` declares the package and the maintainer's tool writes the number before each commit: never edit it by hand.
 
 npm: `make publish` (clean tree) runs the checks, a `pnpm publish --dry-run` and then `pnpm publish`; it needs `npm login` first and asks for the two-factor code. Tag the commit first (`v<version>`), so the npm version is the tagged one. The numbering was recalculated in December 2026 and is now below the published 1.1.1, so dependents on `^1.1.1` do not pick it up by themselves. A published version cannot be overwritten. The tarball ships `dist/`, both READMEs, the licence and `package.json` (check with `npm pack --dry-run`).
 
