@@ -103,8 +103,18 @@ Los elementos nuevos que coincidan se detectan solos y la nieve sigue su ancho c
 | `colors` | `#ff6b5e`, `#ffc65a`, `#6fd48a`, `#8fd0ff` | Colores de las bombillas, mezclados sin más de dos iguales seguidos. |
 | `wireColor` | `"#5b6f88"` | Color del cable. |
 | `spacing` | `26` | Píxeles entre bombillas, nunca menos de 26. |
+| `arcs` | según el ancho | Número de arcos que hace el cable entre ganchos. Nunca más que bombillas. |
+| `maxDrop` | sin límite | Altura máxima de la guirnalda en píxeles, bombillas incluidas. Solo hace que el cable cuelgue menos, nunca más. Por debajo de unos 19 px el cable queda recto y las bombillas siguen necesitando esa altura. |
 | `twinkle` | `true` | Las bombillas pulsan en cuatro grupos al ritmo de «Jingle Bells», sin audio. Usa `false` para dejarlas encendidas y fijas. |
 | `zIndex` | `2` | Orden de apilado. |
+
+Para subrayar un título con un solo arco poco profundo, pon detrás un bloque vacío con el ancho del texto y reserva debajo esa misma altura:
+
+```ts
+init({ lights: { target: ".title-lights", arcs: 1, maxDrop: 44 } });
+```
+
+El resplandor suave de las bombillas se desvanece unos píxeles más allá de `maxDrop`.
 
 ### `tree`
 

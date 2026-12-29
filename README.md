@@ -103,8 +103,18 @@ New matching elements are picked up automatically and the snow follows their wid
 | `colors` | `#ff6b5e`, `#ffc65a`, `#6fd48a`, `#8fd0ff` | Bulb colours, shuffled with no more than two alike in a row. |
 | `wireColor` | `"#5b6f88"` | Colour of the wire. |
 | `spacing` | `26` | Pixels between bulbs, never below 26. |
+| `arcs` | from the width | Number of arcs the wire makes between hooks. Never more than there are bulbs. |
+| `maxDrop` | no limit | Maximum height of the garland in pixels, bulbs included. It only makes the wire hang less, never more. Below about 19 px the wire is straight and the bulbs still need that height. |
 | `twinkle` | `true` | The bulbs pulse in four groups to the rhythm of “Jingle Bells”, without audio. Set to `false` for steady lights. |
 | `zIndex` | `2` | Stacking order. |
+
+To underline a title with a single shallow arc, put an empty block as wide as the text after it and reserve the same height below:
+
+```ts
+init({ lights: { target: ".title-lights", arcs: 1, maxDrop: 44 } });
+```
+
+The soft glow of the bulbs fades out a few pixels past `maxDrop`.
 
 ### `tree`
 

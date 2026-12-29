@@ -23,6 +23,8 @@ export interface LightsOptions {
   colors?: string[];
   wireColor?: string;
   spacing?: number;
+  arcs?: number;
+  maxDrop?: number;
   twinkle?: boolean;
   zIndex?: number;
 }
@@ -56,6 +58,7 @@ export function createLightsDecoration(options: LightsOptions = {}): LightsDecor
   const palette = options.colors?.length ? [...new Set(options.colors)] : DEFAULT_LIGHTS_COLORS;
   const wireColor = options.wireColor ?? DEFAULT_LIGHTS_WIRE_COLOR;
   const spacing = options.spacing ?? DEFAULT_LIGHTS_SPACING;
+  const { arcs, maxDrop } = options;
   const twinkle = options.twinkle ?? true;
   const zIndex = options.zIndex ?? DEFAULT_LIGHTS_Z_INDEX;
 
@@ -98,7 +101,7 @@ export function createLightsDecoration(options: LightsOptions = {}): LightsDecor
     if (!layer || !root || !wire || !group || !paint) {
       return;
     }
-    const layout = lightsLayout(width, spacing);
+    const layout = lightsLayout(width, spacing, { arcs, maxDrop });
     layer.style.height = `${layout.height}px`;
     root.setAttribute("viewBox", `0 0 ${Math.max(width, 1)} ${Math.max(layout.height, 1)}`);
     drawWire(wire, layout.wire, layout.hooks);

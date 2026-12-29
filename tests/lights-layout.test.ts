@@ -183,6 +183,58 @@ describe("lights layout", () => {
     }
   });
 
+  it.each([220, 370, 450, 640])("hangs a single arc across %i px within 44 px", (width) => {
+    const free = lightsLayout(width, 26, { arcs: 1 });
+    const layout = lightsLayout(width, 26, { arcs: 1, maxDrop: 44 });
+    const wireYs = ys(layout.wire);
+
+    expect(layout.hooks).toHaveLength(2);
+    expect(layout.hooks.at(-1)?.x).toBe(width);
+    expect(layout.bulbs).toHaveLength(free.bulbs.length);
+    expect(layout.height).toBeLessThanOrEqual(44);
+    expect(layout.height).toBeGreaterThan(30);
+    expect(Math.max(...wireYs) + LIGHTS_BULB_ROOM * layout.scale).toBeLessThanOrEqual(44);
+  });
+
+  it("leaves the garland alone when it already fits in the maximum drop", () => {
+    for (const width of [220, 640, 1280]) {
+      const free = lightsLayout(width, 26);
+      expect(lightsLayout(width, 26, { maxDrop: free.height + 10 })).toEqual(free);
+    }
+  });
+
+  it("keeps every arc of a wide garland within the maximum drop", () => {
+    for (const width of [480, 1280, 3000]) {
+      for (const maxDrop of [20, 24, 32, 44, 60]) {
+        const layout = lightsLayout(width, 26, { maxDrop });
+        expect(layout.height).toBeLessThanOrEqual(maxDrop);
+        expect(layout.hooks).toHaveLength(lightsLayout(width, 26).hooks.length);
+      }
+    }
+  });
+
+  it("pulls the wire straight when the maximum drop has no room beyond the bulbs", () => {
+    for (const maxDrop of [-5, 0, 10]) {
+      const layout = lightsLayout(640, 26, { maxDrop });
+      expect(new Set(ys(layout.wire))).toEqual(new Set([WIRE_INSET]));
+      expect(layout.height).toBeCloseTo(WIRE_INSET + LIGHTS_BULB_ROOM * layout.scale, 2);
+    }
+  });
+
+  it.each([
+    [3, 3],
+    [2.4, 2],
+    [0, 1],
+    [-2, 1],
+    [Number.NaN, 1],
+    [Infinity, 24],
+  ])("turns %d requested arcs into %i across 640 px", (arcs, drawn) => {
+    const layout = lightsLayout(640, 26, { arcs });
+
+    expect(layout.hooks).toHaveLength(drawn + 1);
+    expect(layout.wire).not.toContain("NaN");
+  });
+
   it("adds bulbs as the page grows", () => {
     expect(lightsLayout(1600, 36).bulbs.length).toBeGreaterThan(
       lightsLayout(400, 36).bulbs.length,

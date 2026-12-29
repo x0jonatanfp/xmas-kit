@@ -325,6 +325,26 @@ describe("lights decoration", () => {
     expect(bulbsOf()).toHaveLength(lightsLayout(1024, 60).bulbs.length);
   });
 
+  it("takes the arcs and the maximum drop from the options and keeps them on resize", () => {
+    document.body.innerHTML = '<div id="underline"></div>';
+    const underline = document.getElementById("underline") as HTMLElement;
+    stubRect(underline, { width: 450, height: 0 });
+    mountLights({ target: "#underline", arcs: 1, maxDrop: 44 });
+
+    expect(wireOf()?.getAttribute("d")).toBe(
+      lightsLayout(450, DEFAULT_SPACING, { arcs: 1, maxDrop: 44 }).wire,
+    );
+
+    stubRect(underline, { width: 640, height: 0 });
+    resize.trigger(underline);
+    frames.next(0);
+
+    const layout = lightsLayout(640, DEFAULT_SPACING, { arcs: 1, maxDrop: 44 });
+    expect(wireOf()?.getAttribute("d")).toBe(layout.wire);
+    expect(layerOf()?.style.height).toBe(`${layout.height}px`);
+    expect(layout.height).toBeLessThanOrEqual(44);
+  });
+
   it("does not stack a second garland", () => {
     const decoration = mountLights();
 
