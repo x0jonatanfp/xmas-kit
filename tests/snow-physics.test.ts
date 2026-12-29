@@ -1,5 +1,7 @@
 import {
+  MAX_CRYSTAL_SIZE,
   MAX_FLAKES,
+  MIN_CRYSTAL_SIZE,
   MIN_FLAKES,
   createFlakes,
   desiredFlakeCount,
@@ -18,7 +20,7 @@ function seeded(seed: number): () => number {
 }
 
 const bounds: SnowBounds = { width: 1200, height: 800 };
-const physics: SnowPhysics = { speed: 1, wind: 12, minSize: 2, maxSize: 9 };
+const physics: SnowPhysics = { style: "dots", speed: 1, wind: 12, minSize: 2, maxSize: 9 };
 
 function frame(overrides: Partial<SnowFrame> = {}): SnowFrame {
   return { bounds, physics, dt: 1 / 60, random: seeded(7), ...overrides };
@@ -154,6 +156,48 @@ describe("stepFlakes", () => {
     stepFlakes(flakes, frame({ bounds: { width: 0, height: 0 } }));
 
     expect(flakes).toEqual(snapshot);
+  });
+});
+
+describe("crystal flakes", () => {
+  const crystals: SnowPhysics = { ...physics, style: "crystals" };
+
+  it("never appear in the dots style", () => {
+    const flakes = createFlakes(200, bounds, physics, seeded(3));
+
+    expect(flakes.every((flake) => flake.crystal === null)).toBe(true);
+  });
+
+  it("take the near half and leave small dots behind", () => {
+    const flakes = createFlakes(400, bounds, crystals, seeded(3));
+    const near = flakes.filter((flake) => flake.crystal);
+    const far = flakes.filter((flake) => !flake.crystal);
+
+    expect(near.length).toBeGreaterThan(150);
+    expect(far.length).toBeGreaterThan(150);
+    expect(Math.min(...near.map((flake) => flake.depth))).toBeGreaterThan(
+      Math.max(...far.map((flake) => flake.depth)),
+    );
+    for (const { radius } of near) {
+      expect(radius * 2).toBeGreaterThanOrEqual(MIN_CRYSTAL_SIZE);
+      expect(radius * 2).toBeLessThanOrEqual(MAX_CRYSTAL_SIZE);
+    }
+    for (const { radius } of far) {
+      expect(radius * 2).toBeLessThan((physics.minSize + physics.maxSize) / 2);
+    }
+  });
+
+  it("turn slowly, each at its own pace and in both directions", () => {
+    const flakes = createFlakes(60, bounds, crystals, seeded(3)).filter((flake) => flake.crystal);
+    const before = flakes.map((flake) => flake.crystal!.angle);
+
+    stepFlakes(flakes, frame({ dt: 0.05, physics: crystals }));
+
+    const turns = flakes.map((flake, index) => flake.crystal!.angle - before[index]!);
+    expect(new Set(turns.map((turn) => turn.toFixed(6))).size).toBeGreaterThan(flakes.length / 2);
+    expect(turns.some((turn) => turn > 0)).toBe(true);
+    expect(turns.some((turn) => turn < 0)).toBe(true);
+    expect(turns.every((turn) => Math.abs(turn) <= 0.6 * 0.05 + 1e-9)).toBe(true);
   });
 });
 

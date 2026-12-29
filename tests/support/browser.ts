@@ -8,6 +8,17 @@ export interface FakeContext {
   beginPath: ReturnType<typeof vi.fn>;
   arc: ReturnType<typeof vi.fn>;
   fill: ReturnType<typeof vi.fn>;
+  strokeStyle: string;
+  lineWidth: number;
+  save: ReturnType<typeof vi.fn>;
+  restore: ReturnType<typeof vi.fn>;
+  translate: ReturnType<typeof vi.fn>;
+  rotate: ReturnType<typeof vi.fn>;
+  scale: ReturnType<typeof vi.fn>;
+  moveTo: ReturnType<typeof vi.fn>;
+  lineTo: ReturnType<typeof vi.fn>;
+  stroke: ReturnType<typeof vi.fn>;
+  drawImage: ReturnType<typeof vi.fn>;
 }
 
 export function createFakeContext(): FakeContext {
@@ -19,6 +30,17 @@ export function createFakeContext(): FakeContext {
     beginPath: vi.fn(),
     arc: vi.fn(),
     fill: vi.fn(),
+    strokeStyle: "",
+    lineWidth: 1,
+    save: vi.fn(),
+    restore: vi.fn(),
+    translate: vi.fn(),
+    rotate: vi.fn(),
+    scale: vi.fn(),
+    moveTo: vi.fn(),
+    lineTo: vi.fn(),
+    stroke: vi.fn(),
+    drawImage: vi.fn(),
   };
 }
 

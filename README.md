@@ -4,7 +4,7 @@ Zero-dependency Christmas decorations for any website: falling snow, snow restin
 
 Spanish version: [README.es.md](README.es.md).
 
-Status: published on npm and MIT licensed. The only runtime is the browser: no framework, no dependencies, 36 KB minified (14 KB gzipped).
+Status: published on npm and MIT licensed. The only runtime is the browser: no framework, no dependencies, 37 KB minified (15 KB gzipped).
 
 ## What it does
 
@@ -76,9 +76,10 @@ An invalid window throws a `RangeError`.
 
 | Option | Default | Meaning |
 | --- | --- | --- |
+| `style` | `"dots"` | `"dots"` for plain round flakes. `"crystals"` for real snowflakes in front, in four shapes from 11 to 18 px that turn slowly, with small dots behind and half as many flakes. |
 | `density` | `1` | About one flake per 10 000 px², kept between 8 and 600 flakes. |
 | `speed` | `1` | Fall speed multiplier. |
-| `size` | `[2, 9]` | Flake diameter range in pixels. |
+| `size` | `[2, 9]` | Diameter range of the dots in pixels. With `"crystals"` the dots only use the smaller half of the range. |
 | `wind` | `12` | Sideways drift. |
 | `color` | `"#ffffff"` | Flake colour. |
 | `opacity` | `0.9` | Maximum opacity. |

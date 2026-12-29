@@ -4,7 +4,7 @@ Decoración navideña sin dependencias para cualquier web: nieve que cae, nieve 
 
 Versión en inglés: [README.md](README.md).
 
-Estado: publicada en npm y con licencia MIT. El único entorno es el navegador: sin framework, sin dependencias, 36 KB minificada (14 KB comprimida).
+Estado: publicada en npm y con licencia MIT. El único entorno es el navegador: sin framework, sin dependencias, 37 KB minificada (15 KB comprimida).
 
 ## Qué hace
 
@@ -76,9 +76,10 @@ Una ventana inválida lanza un `RangeError`.
 
 | Opción | Por defecto | Qué hace |
 | --- | --- | --- |
+| `style` | `"dots"` | `"dots"` para copos redondos. `"crystals"` para copos de verdad delante, con cuatro formas de 11 a 18 px que giran despacio, puntos pequeños detrás y la mitad de copos. |
 | `density` | `1` | Un copo por cada 10 000 px² aproximadamente, entre 8 y 600 copos. |
 | `speed` | `1` | Multiplicador de la velocidad de caída. |
-| `size` | `[2, 9]` | Rango del diámetro de los copos en píxeles. |
+| `size` | `[2, 9]` | Rango de diámetro de los puntos en píxeles. Con `"crystals"` los puntos solo usan la mitad menor del rango. |
 | `wind` | `12` | Deriva lateral. |
 | `color` | `"#ffffff"` | Color de los copos. |
 | `opacity` | `0.9` | Opacidad máxima. |

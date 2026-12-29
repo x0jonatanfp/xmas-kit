@@ -1,4 +1,9 @@
+import { CRYSTAL_SHAPES, growCrystal, stampCrystal, type Crystal, type Random } from "../snow-crystals";
+
+export type SnowStyle = "dots" | "crystals";
+
 export interface SnowOptions {
+  style?: SnowStyle;
   density?: number;
   speed?: number;
   size?: [number, number];
@@ -7,8 +12,6 @@ export interface SnowOptions {
   opacity?: number;
   zIndex?: number;
 }
-
-export type Random = () => number;
 
 export interface Snowflake {
   x: number;
@@ -19,6 +22,7 @@ export interface Snowflake {
   sway: number;
   swaySpeed: number;
   phase: number;
+  crystal: Crystal | null;
 }
 
 export interface SnowBounds {
@@ -27,6 +31,7 @@ export interface SnowBounds {
 }
 
 export interface SnowPhysics {
+  style: SnowStyle;
   speed: number;
   wind: number;
   minSize: number;
@@ -49,10 +54,16 @@ const SAMPLE_SIZE = 45;
 const DEGRADE_FACTOR = 0.75;
 const DEGRADE_FLOOR = 16;
 const RESPAWN_SPAN = 0.15;
+const CRYSTAL_DEPTH = 0.5;
+const CRYSTAL_DENSITY = 0.5;
 
 export const MAX_FLAKES = 600;
 export const MIN_FLAKES = 8;
 
+export const MIN_CRYSTAL_SIZE = 11;
+export const MAX_CRYSTAL_SIZE = 18;
+
+export const DEFAULT_STYLE: SnowStyle = "dots";
 export const DEFAULT_DENSITY = 1;
 export const DEFAULT_SPEED = 1;
 export const DEFAULT_SIZE: [number, number] = [2, 9];
@@ -79,6 +90,10 @@ export function createFlakes(
   return flakes;
 }
 
+function between(min: number, max: number, share: number): number {
+  return min + (max - min) * share;
+}
+
 function spawnFlake(
   bounds: SnowBounds,
   physics: SnowPhysics,
@@ -86,15 +101,20 @@ function spawnFlake(
   y: number,
 ): Snowflake {
   const depth = random();
+  const near = physics.style === "crystals" && depth >= CRYSTAL_DEPTH;
+  const size = near
+    ? between(MIN_CRYSTAL_SIZE, MAX_CRYSTAL_SIZE, (depth - CRYSTAL_DEPTH) / (1 - CRYSTAL_DEPTH))
+    : between(physics.minSize, physics.maxSize, depth);
   return {
     x: random() * bounds.width,
     y,
-    radius: (physics.minSize + (physics.maxSize - physics.minSize) * depth) / 2,
+    radius: size / 2,
     depth,
     fall: (16 + depth * 42) * physics.speed,
     sway: 6 + depth * 16,
     swaySpeed: 0.5 + depth * 0.9,
     phase: random() * TAU,
+    crystal: near ? growCrystal(size, random) : null,
   };
 }
 
@@ -107,6 +127,9 @@ export function stepFlakes(flakes: Snowflake[], frame: SnowFrame): void {
   for (const flake of flakes) {
     flake.phase = (flake.phase + flake.swaySpeed * dt) % TAU;
     flake.y += flake.fall * dt;
+    if (flake.crystal) {
+      flake.crystal.angle = (flake.crystal.angle + flake.crystal.spin * dt) % TAU;
+    }
     flake.x += (physics.wind * (0.35 + flake.depth * 0.65) + Math.cos(flake.phase) * flake.sway) * dt;
 
     if (flake.y - flake.radius > bounds.height) {
@@ -125,10 +148,12 @@ export function stepFlakes(flakes: Snowflake[], frame: SnowFrame): void {
 }
 
 export function createSnowDecoration(options: SnowOptions = {}): { mount(): void; unmount(): void } {
-  const density = options.density ?? DEFAULT_DENSITY;
+  const style = options.style ?? DEFAULT_STYLE;
+  const density = (options.density ?? DEFAULT_DENSITY) * (style === "crystals" ? CRYSTAL_DENSITY : 1);
   const speed = options.speed ?? DEFAULT_SPEED;
   const [minSize, maxSize] = options.size ?? DEFAULT_SIZE;
   const physics: SnowPhysics = {
+    style,
     speed,
     wind: options.wind ?? DEFAULT_WIND,
     minSize: Math.min(minSize, maxSize),
@@ -140,6 +165,7 @@ export function createSnowDecoration(options: SnowOptions = {}): { mount(): void
 
   let canvas: HTMLCanvasElement | null = null;
   let context: CanvasRenderingContext2D | null = null;
+  let stamps: HTMLCanvasElement[] = [];
   let flakes: Snowflake[] = [];
   let bounds: SnowBounds = { width: 0, height: 0 };
   let frameId: number | null = null;
@@ -147,6 +173,15 @@ export function createSnowDecoration(options: SnowOptions = {}): { mount(): void
   let frameSamples = 0;
   let frameTotal = 0;
   let degraded = false;
+
+  const drawCrystal = (target: CanvasRenderingContext2D, flake: Snowflake, crystal: Crystal) => {
+    const size = flake.radius * 2;
+    target.save();
+    target.translate(flake.x, flake.y);
+    target.rotate(crystal.angle);
+    target.drawImage(stamps[crystal.shape]!, -flake.radius, -flake.radius, size, size);
+    target.restore();
+  };
 
   const draw = () => {
     if (!context) {
@@ -156,6 +191,10 @@ export function createSnowDecoration(options: SnowOptions = {}): { mount(): void
     context.fillStyle = color;
     for (const flake of flakes) {
       context.globalAlpha = (0.3 + flake.depth * 0.7) * opacity;
+      if (flake.crystal) {
+        drawCrystal(context, flake, flake.crystal);
+        continue;
+      }
       context.beginPath();
       context.arc(flake.x, flake.y, flake.radius, 0, TAU);
       context.fill();
@@ -271,6 +310,11 @@ export function createSnowDecoration(options: SnowOptions = {}): { mount(): void
       (document.body ?? document.documentElement).append(element);
       canvas = element;
       context = rendering;
+      if (style === "crystals") {
+        stamps = CRYSTAL_SHAPES.map((shape) =>
+          stampCrystal(shape, MAX_CRYSTAL_SIZE * MAX_PIXEL_RATIO, color),
+        );
+      }
       fitToWindow();
       document.addEventListener("visibilitychange", handleVisibility);
       window.addEventListener("resize", handleResize);
@@ -284,6 +328,7 @@ export function createSnowDecoration(options: SnowOptions = {}): { mount(): void
       canvas?.remove();
       canvas = null;
       context = null;
+      stamps = [];
       flakes = [];
       frameSamples = 0;
       frameTotal = 0;
