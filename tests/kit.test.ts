@@ -295,6 +295,21 @@ describe("init", () => {
     expect(document.documentElement.getAttribute("style")).toBeNull();
   });
 
+  it("piles the snow up again when the decorations are switched back on", () => {
+    vi.useFakeTimers({ toFake: ["Date", "setInterval", "clearInterval"] });
+    const share = () => Number(document.documentElement.style.getPropertyValue("--xmas-snow-share"));
+    const kit = init({ season: false, accumulate: { seconds: 20 } });
+    vi.advanceTimersByTime(20_000);
+    expect(share()).toBe(1);
+
+    kit.disable();
+    kit.enable();
+    expect(share()).toBe(0);
+
+    kit.destroy();
+    vi.useRealTimers();
+  });
+
   it("mounts the lights, the tree and the hat with the kit", () => {
     document.body.innerHTML = '<a href="/" data-xmas-hat>Home</a>';
     const lightsLayer = () => document.querySelector(".xmas-lights-layer");

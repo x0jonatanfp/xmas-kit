@@ -49,6 +49,7 @@ describe("accumulation", () => {
       accumulation.unmount();
     }
     vi.useRealTimers();
+    vi.unstubAllGlobals();
     sessionStorage.clear();
   });
 
@@ -78,6 +79,23 @@ describe("accumulation", () => {
 
     start();
 
+    expect(shareOf()).toBeCloseTo(0.5, 2);
+  });
+
+  it("starts again when the page is reloaded, but only once", () => {
+    start().unmount();
+    vi.advanceTimersByTime(10 * SECOND);
+    vi.stubGlobal("performance", {
+      timeOrigin: Date.now(),
+      getEntriesByType: () => [{ type: "reload" }],
+    });
+    vi.advanceTimersByTime(SECOND);
+
+    start().unmount();
+    expect(sessionStorage.getItem(KEY)).toBe(String(NOON + 11 * SECOND));
+
+    vi.advanceTimersByTime(10 * SECOND);
+    start();
     expect(shareOf()).toBeCloseTo(0.5, 2);
   });
 

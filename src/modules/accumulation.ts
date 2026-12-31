@@ -7,6 +7,7 @@ export interface AccumulateOptions {
 export interface Accumulation {
   mount(): void;
   unmount(): void;
+  restart(): void;
 }
 
 export const DEFAULT_ACCUMULATE_SECONDS = 20;
@@ -22,14 +23,26 @@ export function snowShare(elapsedMs: number, durationMs: number): number {
   return Math.round(share * PRECISION) / PRECISION;
 }
 
+function reloadTime(): number {
+  const [navigation] = globalThis.performance?.getEntriesByType?.("navigation") ?? [];
+  const reloaded = (navigation as PerformanceNavigationTiming | undefined)?.type === "reload";
+  return reloaded ? performance.timeOrigin : 0;
+}
+
+function remember(storageKey: string, storage: StorageLike | null, start: number): void {
+  try {
+    storage?.setItem(storageKey, String(start));
+  } catch {}
+}
+
 function visitStart(storageKey: string, storage: StorageLike | null, now: number): number {
   try {
     const stored = Number(storage?.getItem(storageKey) ?? Number.NaN);
-    if (stored <= now && now - stored < VISIT_LIMIT_MS) {
+    if (stored <= now && now - stored < VISIT_LIMIT_MS && stored >= reloadTime()) {
       return stored;
     }
-    storage?.setItem(storageKey, String(now));
   } catch {}
+  remember(storageKey, storage, now);
   return now;
 }
 
@@ -75,6 +88,11 @@ export function createAccumulation(
       if (root.getAttribute("style") === "") {
         root.removeAttribute("style");
       }
+    },
+
+    restart() {
+      start = Date.now();
+      remember(storageKey, storage, start);
     },
   };
 }

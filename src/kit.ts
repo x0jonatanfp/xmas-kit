@@ -153,6 +153,9 @@ function createKit(options: XmasKitOptions): XmasKit {
       return;
     }
     enabled = next;
+    if (enabled) {
+      accumulation?.restart();
+    }
     state.write(enabled);
     state.paint(enabled);
     syncLayers();

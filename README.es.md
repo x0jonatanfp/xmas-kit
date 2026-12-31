@@ -79,7 +79,7 @@ Una ventana inválida lanza un `RangeError`.
 | `accumulate` | `false` | Con `true`, la nieve de los paneles y del árbol empieza como una capa fina y se acumula, cada panel a su ritmo. |
 | `seconds` | `20` | Tiempo hasta que toda la nieve está a su altura completa: `accumulate: { seconds: 40 }`. |
 
-La nieve sigue por donde iba al cambiar de página en la misma pestaña, y empieza de nuevo en una pestaña nueva o pasadas doce horas. Con `prefers-reduced-motion: reduce` sale a su altura completa desde el principio.
+La nieve sigue por donde iba al cambiar de página en la misma pestaña. Empieza de nuevo al recargar, al volver a encender las decoraciones, en una pestaña nueva y pasadas doce horas. Con `prefers-reduced-motion: reduce` sale a su altura completa desde el principio.
 
 ### `snow`
 
