@@ -32,6 +32,8 @@ const TUCK_DEPTH = 1;
 const DRIP_GAP = 2;
 const DRIP_MIN_HEIGHT_RATIO = 0.65;
 
+const EARLIEST_FULL_SHARE = 0.35;
+
 export const MIN_CAP_DEPTH = 8;
 export const MAX_CAP_DEPTH = 26;
 
@@ -48,6 +50,11 @@ export function defaultCapDepth(width: number, seed: number): number {
   const factor = 0.8 + createRandom(seed ^ 0x9e3779b9)() * 0.4;
   const proportional = Math.round(width * DEPTH_RATIO * factor);
   return Math.min(MAX_CAP_DEPTH, Math.max(MIN_CAP_DEPTH, proportional));
+}
+
+export function capPace(seed: number): number {
+  const fullShare = EARLIEST_FULL_SHARE + createRandom(seed ^ 0x51f15eed)() * (1 - EARLIEST_FULL_SHARE);
+  return Math.round(PATH_PRECISION / fullShare) / PATH_PRECISION;
 }
 
 export function capProfile(

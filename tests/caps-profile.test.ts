@@ -2,6 +2,7 @@ import {
   MAX_CAP_DEPTH,
   MIN_CAP_DEPTH,
   capCornicePath,
+  capPace,
   capDripPath,
   capDrips,
   capPath,
@@ -128,6 +129,17 @@ describe("capProfile", () => {
 
     expect(xs(points)[0]).toBeCloseTo(22, 6);
     expect(xs(points).at(-1)).toBeCloseTo(260, 6);
+  });
+});
+
+describe("capPace", () => {
+  it("lets every cap fill at its own steady pace, none slower than the whole", () => {
+    const paces = Array.from({ length: 40 }, (_, index) => capPace(capSeed(index, "")));
+
+    expect(new Set(paces).size).toBeGreaterThan(20);
+    expect(Math.min(...paces)).toBeGreaterThanOrEqual(1);
+    expect(Math.max(...paces)).toBeLessThan(3);
+    expect(capPace(capSeed(3, ""))).toBe(paces[3]);
   });
 });
 

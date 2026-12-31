@@ -277,7 +277,7 @@ describe("init", () => {
   });
 
   it("lets the snow pile up only when asked and while motion is welcome", () => {
-    const level = () => document.documentElement.style.getPropertyValue("--xmas-snow-level");
+    const level = () => document.documentElement.style.getPropertyValue("--xmas-snow-share");
     const still = init({ season: false });
     expect(level()).toBe("");
     still.destroy();

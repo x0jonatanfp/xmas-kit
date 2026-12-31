@@ -3,6 +3,7 @@ import {
   capCornicePath,
   capDripPath,
   capDrips,
+  capPace,
   capPath,
   capProfile,
   capSeed,
@@ -35,6 +36,7 @@ export const DEFAULT_CAPS_SELECTOR = "[data-xmas-cap]";
 export const DEFAULT_CAP_COLOR = "#ffffff";
 export const DEFAULT_CAP_Z_INDEX = LAYER_ORDER.caps;
 export const CAP_LAYER_CLASS = "xmas-cap-layer";
+export const SNOW_PACE_PROPERTY = "--xmas-snow-pace";
 export const CAP_PART_ATTRIBUTE = "data-xmas-cap-part";
 
 const SVG_NAMESPACE = "http://www.w3.org/2000/svg";
@@ -206,6 +208,7 @@ export function createCapsDecoration(options: CapsOptions = {}): CapsDecoration 
 
     const layer = document.createElement("div");
     layer.className = CAP_LAYER_CLASS;
+    layer.style.setProperty(SNOW_PACE_PROPERTY, String(capPace(seed)));
     layer.setAttribute("aria-hidden", "true");
 
     const gradientId = nextGradientId();

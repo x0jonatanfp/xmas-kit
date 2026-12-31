@@ -1,6 +1,7 @@
 import { LAYER_ORDER } from "./layers";
 import { CAROL_DURATION_MS, carolKeyframes } from "./lights-rhythm";
-import { SNOW_LEVEL_PROPERTY } from "./modules/accumulation";
+import { SNOW_SHARE_PROPERTY } from "./modules/accumulation";
+import { SNOW_PACE_PROPERTY } from "./modules/caps";
 import { TREE_RIM_WIDTH } from "./svg/tree";
 
 export const STYLE_MARKER = "data-xmas-kit";
@@ -9,8 +10,9 @@ export interface StyleOptions {
   treeMinViewportWidth?: number;
 }
 
-const SNOW_LEVEL = `var(${SNOW_LEVEL_PROPERTY},1)`;
-const SETTLE = "transition:transform 2s linear";
+const FRESH_SNOW_LEVEL = 0.15;
+const SNOW_LEVEL = `min(1,${FRESH_SNOW_LEVEL} + ${1 - FRESH_SNOW_LEVEL}*var(${SNOW_SHARE_PROPERTY},1)*var(${SNOW_PACE_PROPERTY},1))`;
+const SETTLE = "transition:transform 1s linear";
 
 const STYLES = `
 .xmas-snow{position:fixed;inset:0;display:block;width:100%;height:100%;pointer-events:none;z-index:${LAYER_ORDER.snow}}

@@ -76,8 +76,8 @@ An invalid window throws a `RangeError`.
 
 | Option | Default | Meaning |
 | --- | --- | --- |
-| `accumulate` | `false` | `true` lets the snow on the panels and on the tree start as a thin layer and pile up during the visit. |
-| `minutes` | `5` | Time it takes to reach its full height: `accumulate: { minutes: 10 }`. |
+| `accumulate` | `false` | `true` lets the snow on the panels and on the tree start as a thin layer and pile up, each panel at its own pace. |
+| `seconds` | `20` | Time until all the snow is at its full height: `accumulate: { seconds: 40 }`. |
 
 The snow carries on where it was when the visitor changes page in the same tab, and starts again in a new tab or after twelve hours. With `prefers-reduced-motion: reduce` it is at its full height from the start.
 
