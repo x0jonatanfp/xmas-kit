@@ -127,8 +127,10 @@ El resplandor suave de las bombillas se desvanece unos píxeles más allá de `m
 | `size` | `76` | Ancho en píxeles, entre 48 y 160. |
 | `position` | `"bottom-right"` | Esquina del árbol fijo: `"bottom-left"` o `"bottom-right"`. |
 | `minViewportWidth` | `720` | El árbol fijo se oculta en ventanas más estrechas. |
-| `colors` | incluidos | `foliage` (tres verdes), `snow`, `star`, `lights`, `trunk` y `baubles`. |
+| `colors` | incluidos | `foliage` (tres verdes), `snow`, `star`, `lights`, `trunk` y `baubles`. La nieve lleva el mismo sombreado que la de los paneles. |
 | `zIndex` | `3` | Orden de apilado. |
+
+En un elemento que también lleva nieve encima, el árbol se hunde en esa nieve en vez de apoyarse sobre ella.
 
 ### `hat`
 

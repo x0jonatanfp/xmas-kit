@@ -70,7 +70,7 @@ export const TREE_LIGHT_CORE_RADIUS = 1.5;
 export const TREE_LIGHT_HALO = { r: 2.8, opacity: 0.22 };
 
 export const DEFAULT_TREE_FOLIAGE = ["#3fa66e", "#2e8a5a", "#21704a"] as const;
-export const DEFAULT_TREE_SNOW_COLOR = "#f4f8ff";
+export const DEFAULT_TREE_SNOW_COLOR = "#ffffff";
 export const DEFAULT_TREE_STAR_COLOR = "#f6cf6a";
 export const DEFAULT_TREE_LIGHT_COLOR = "#ffe6a7";
 export const DEFAULT_TREE_TRUNK_COLOR = "#5a3d2b";

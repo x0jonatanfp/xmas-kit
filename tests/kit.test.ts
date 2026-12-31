@@ -261,6 +261,20 @@ describe("init", () => {
     reduced.destroy();
   });
 
+  it("sinks the tree into the snow of a panel chosen with a custom selector", () => {
+    document.body.innerHTML = '<article class="card" data-xmas-cap></article>';
+    const treeOrder = () => (document.querySelector(".card .xmas-tree") as HTMLElement).style.zIndex;
+    const planted = { season: false, tree: { target: ".card" } } as const;
+
+    const snowy = init({ ...planted, caps: { selector: ".card" } });
+    expect(treeOrder()).toBe(String(LAYER_ORDER.caps - 1));
+    snowy.destroy();
+
+    const bare = init({ ...planted, caps: false });
+    expect(treeOrder()).toBe(String(LAYER_ORDER.tree));
+    bare.destroy();
+  });
+
   it("mounts the lights, the tree and the hat with the kit", () => {
     document.body.innerHTML = '<a href="/" data-xmas-hat>Home</a>';
     const lightsLayer = () => document.querySelector(".xmas-lights-layer");

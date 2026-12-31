@@ -85,7 +85,7 @@ function createKit(options: XmasKitOptions): XmasKit {
       ? null
       : createLightsDecoration(typeof options.lights === "object" ? options.lights : {});
   const treeOptions = typeof options.tree === "object" ? options.tree : {};
-  const tree = options.tree === false ? null : createTreeDecoration(treeOptions);
+  const tree = options.tree === false ? null : createTreeDecoration(treeOptions, caps?.selector);
   const hat =
     options.hat === false
       ? null

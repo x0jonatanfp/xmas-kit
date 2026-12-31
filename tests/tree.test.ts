@@ -1,4 +1,6 @@
+import { capGradient } from "../src/cap-paint";
 import { LAYER_ORDER } from "../src/layers";
+import { DEFAULT_CAP_COLOR } from "../src/modules/caps";
 import {
   DEFAULT_TREE_SIZE,
   DEFAULT_TREE_Z_INDEX,
@@ -14,7 +16,6 @@ import {
 } from "../src/modules/tree";
 import {
   DEFAULT_TREE_FOLIAGE,
-  DEFAULT_TREE_SNOW_COLOR,
   TREE_ASPECT,
   TREE_BAUBLES,
   TREE_LIGHTS,
@@ -38,6 +39,13 @@ const fixedOf = () => document.querySelector(`.${TREE_FIXED_CLASS}`) as HTMLElem
 
 const svgOf = () => treeOf()?.querySelector("svg") as SVGSVGElement | null;
 
+const snowTonesOf = (node: Element | null | undefined) => {
+  const id = node?.getAttribute("stroke")?.match(/^url\(#(.+)\)$/)?.[1] ?? "";
+  return Array.from(document.getElementById(id)?.querySelectorAll("stop") ?? []).map((stop) =>
+    stop.getAttribute("stop-color"),
+  );
+};
+
 const lightsOf = () => Array.from(document.querySelectorAll(`.${TREE_LIGHT_CLASS}`)) as SVGGElement[];
 
 const settle = async (frames: FrameDriver) => {
@@ -49,8 +57,8 @@ describe("tree decoration", () => {
   let frames: FrameDriver;
   let mounted: Array<{ unmount(): void }>;
 
-  const mountTree = (options: TreeOptions = {}) => {
-    const decoration = createTreeDecoration(options);
+  const mountTree = (options: TreeOptions = {}, capsSelector?: string) => {
+    const decoration = createTreeDecoration(options, capsSelector);
     mounted.push(decoration);
     decoration.mount();
     return decoration;
@@ -103,11 +111,23 @@ describe("tree decoration", () => {
     expect(svg?.querySelectorAll("circle")).toHaveLength((TREE_BAUBLES.length + TREE_LIGHTS.length) * 2);
     const rims = Array.from(svg?.querySelectorAll("path[stroke]") ?? []);
     expect(rims).toHaveLength(3);
-    expect(rims.every((rim) => rim.getAttribute("stroke") === DEFAULT_TREE_SNOW_COLOR)).toBe(true);
     const tiers = Array.from(svg?.querySelectorAll("path:not([stroke]):not([opacity])") ?? [])
       .map((path) => path.getAttribute("fill"))
       .filter((fill) => (DEFAULT_TREE_FOLIAGE as readonly string[]).includes(fill ?? ""));
     expect(tiers).toEqual([...DEFAULT_TREE_FOLIAGE].reverse());
+  });
+
+  it("wears the same white and ice tones as the snow on the panels", () => {
+    mountTree();
+    mountTree();
+
+    const rims = Array.from(document.querySelectorAll(`.${TREE_CLASS} path[stroke]`));
+    const { top, bottom } = capGradient(DEFAULT_CAP_COLOR, 0);
+    for (const rim of rims) {
+      expect(snowTonesOf(rim)).toEqual([top, bottom]);
+    }
+    const ids = Array.from(document.querySelectorAll("linearGradient")).map((node) => node.id);
+    expect(new Set(ids).size).toBe(2);
   });
 
   it("passes the carol pulse down the three lit rows", () => {
@@ -141,7 +161,7 @@ describe("tree decoration", () => {
     expect(fills).toEqual(
       expect.arrayContaining(["#111111", "#222222", "#333333", "#ffff00", "#ff00ff", "#444444", "#00ffff"]),
     );
-    expect(svg?.querySelector("path[stroke]")?.getAttribute("stroke")).toBe("#eeeeee");
+    expect(snowTonesOf(svg?.querySelector("path[stroke]"))[0]).toBe("#eeeeee");
   });
 
   it("takes the corner, the size and the z-index of the fallback from the options", () => {
@@ -198,10 +218,10 @@ describe("tree decoration", () => {
     expect(treeOf()?.style.left).toBe(`${300 - 24 - 76}px`);
   });
 
-  it("stands the tree in the snow cap of a capped element", () => {
-    panel('<article data-xmas-tree data-xmas-cap style="border-top: 2px solid">Panel</article>');
+  it("stands the tree in the snow cap of an element picked by the caps selector", () => {
+    panel('<article data-xmas-tree class="snowy" style="border-top: 2px solid">Panel</article>');
 
-    mountTree();
+    mountTree({}, ".snowy");
 
     expect(treeOf()?.style.top).toBe(`${-2 - DEFAULT_HEIGHT}px`);
     expect(treeOf()?.style.zIndex).toBe(String(LAYER_ORDER.caps - 1));

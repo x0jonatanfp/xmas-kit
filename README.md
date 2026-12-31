@@ -127,8 +127,10 @@ The soft glow of the bulbs fades out a few pixels past `maxDrop`.
 | `size` | `76` | Width in pixels, kept between 48 and 160. |
 | `position` | `"bottom-right"` | Corner for the fixed tree: `"bottom-left"` or `"bottom-right"`. |
 | `minViewportWidth` | `720` | The fixed tree is hidden on narrower windows. |
-| `colors` | built in | `foliage` (three greens), `snow`, `star`, `lights`, `trunk` and `baubles`. |
+| `colors` | built in | `foliage` (three greens), `snow`, `star`, `lights`, `trunk` and `baubles`. The snow is shaded like the snow on the panels. |
 | `zIndex` | `3` | Stacking order. |
+
+On an element that also gets a snow cap, the tree sinks into that snow instead of standing on top of it.
 
 ### `hat`
 

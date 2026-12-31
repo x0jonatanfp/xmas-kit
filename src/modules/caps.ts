@@ -26,6 +26,7 @@ export interface CapsOptions {
 }
 
 export interface CapsDecoration {
+  readonly selector: string;
   mount(): void;
   unmount(): void;
 }
@@ -290,6 +291,8 @@ export function createCapsDecoration(options: CapsOptions = {}): CapsDecoration 
   };
 
   return {
+    selector,
+
     mount() {
       if (mounted) {
         return;

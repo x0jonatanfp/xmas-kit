@@ -1,4 +1,5 @@
 import { createAnchoredLayers, placeLayer, type AnchoredLayer } from "../anchored-layers";
+import { capGradient } from "../cap-paint";
 import { clipsContent, type StyledElement } from "../element-layer";
 import { LAYER_ORDER } from "../layers";
 import { carolDelayMs, syncCarolPhase } from "../lights-rhythm";
@@ -27,7 +28,6 @@ import {
   TREE_TRUNK_PATH,
   TREE_VIEWBOX,
 } from "../svg/tree";
-import { DEFAULT_CAPS_SELECTOR } from "./caps";
 
 export type TreeAlign = "start" | "center" | "end";
 
@@ -74,6 +74,7 @@ export const TREE_GROUND_SINK = 3;
 export const TREE_UNDER_CAP_Z_INDEX = LAYER_ORDER.caps - 1;
 
 const SVG_NAMESPACE = "http://www.w3.org/2000/svg";
+const SNOW_SEED = 0;
 const ALIGNS: readonly TreeAlign[] = ["start", "center", "end"];
 const REPLACED_SELECTOR = "img, svg, video, canvas, picture, input";
 
@@ -110,16 +111,39 @@ function paletteOf(colors: TreeColors = {}): TreePalette {
   };
 }
 
+let snowSequence = 0;
+
+function snowGradient(top: string, bottom: string): SVGLinearGradientElement {
+  snowSequence += 1;
+  const gradient = svgNode("linearGradient", {
+    id: `xmas-tree-snow-${snowSequence}`,
+    x1: 0,
+    y1: 0,
+    x2: 0,
+    y2: 1,
+  });
+  gradient.append(
+    svgNode("stop", { offset: 0, "stop-color": top }),
+    svgNode("stop", { offset: 1, "stop-color": bottom }),
+  );
+  return gradient;
+}
+
 function buildTree(palette: TreePalette): SVGSVGElement {
   const svg = svgNode("svg", { viewBox: TREE_VIEWBOX, "aria-hidden": "true", focusable: "false" });
   svg.addEventListener("animationstart", syncCarolPhase);
+  const tones = capGradient(palette.snow, SNOW_SEED);
+  const gradient = snowGradient(tones.top, tones.bottom);
+  const defs = svgNode("defs", {});
+  defs.append(gradient);
+  const snow = `url(#${gradient.id})`;
   const tiers = TREE_TIERS.map((tier, index) => [
     svgNode("path", { d: tier.body, fill: palette.foliage[index] ?? DEFAULT_TREE_FOLIAGE[index] ?? "" }),
     svgNode("path", { d: tier.shade, fill: TREE_SHADE_COLOR, opacity: TREE_SHADE_OPACITY }),
     svgNode("path", {
       d: tier.rim,
       fill: "none",
-      stroke: palette.snow,
+      stroke: snow,
       "stroke-width": TREE_RIM_WIDTH,
       "stroke-linecap": "round",
       "stroke-linejoin": "round",
@@ -163,11 +187,12 @@ function buildTree(palette: TreePalette): SVGSVGElement {
     return light;
   });
   svg.append(
+    defs,
     svgNode("path", { d: TREE_TRUNK_PATH, fill: palette.trunk }),
     ...tiers.flat(),
-    svgNode("path", { d: TREE_TOP_SNOW_PATH, fill: palette.snow }),
-    ...TREE_DRIP_PATHS.map((d) => svgNode("path", { d, fill: palette.snow })),
-    svgNode("path", { d: TREE_GROUND_PATH, fill: palette.snow }),
+    svgNode("path", { d: TREE_TOP_SNOW_PATH, fill: snow }),
+    ...TREE_DRIP_PATHS.map((d) => svgNode("path", { d, fill: tones.bottom })),
+    svgNode("path", { d: TREE_GROUND_PATH, fill: snow }),
     ...baubles.flat(),
     ...lights,
     svgNode("path", { d: TREE_STAR_PATH, fill: palette.star }),
@@ -194,7 +219,10 @@ export function treeOffset(
   return Math.round(align === "start" ? gap : span - gap - size);
 }
 
-export function createTreeDecoration(options: TreeOptions = {}): TreeDecoration {
+export function createTreeDecoration(
+  options: TreeOptions = {},
+  capsSelector?: string,
+): TreeDecoration {
   const selector = options.target?.trim() || DEFAULT_TREE_SELECTOR;
   const align = options.align ?? DEFAULT_TREE_ALIGN;
   const inset = options.inset ?? DEFAULT_TREE_INSET;
@@ -224,7 +252,7 @@ export function createTreeDecoration(options: TreeOptions = {}): TreeDecoration 
     const radius =
       Number.parseFloat(side === "start" ? style.borderTopLeftRadius : style.borderTopRightRadius) || 0;
     const span = element.clientWidth || element.getBoundingClientRect().width;
-    const capped = element.matches(DEFAULT_CAPS_SELECTOR);
+    const capped = capsSelector !== undefined && element.matches(capsSelector);
     const border = Number.parseFloat(style.borderTopWidth) || 0;
     const base = capped ? -border : TREE_GROUND_SINK;
     entry.layer.style.zIndex = String(capped ? TREE_UNDER_CAP_Z_INDEX : zIndex);
