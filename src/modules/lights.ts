@@ -25,6 +25,10 @@ export interface LightsOptions {
   zIndex?: number;
 }
 
+export interface LightsPlacement {
+  onlyOnTarget?: boolean;
+}
+
 export interface LightsDecoration {
   mount(): void;
   unmount(): void;
@@ -64,7 +68,10 @@ function lookOf(options: LightsOptions, style: LightsStyle): StrandLook {
   };
 }
 
-export function createLightsDecoration(options: LightsOptions = {}): LightsDecoration {
+export function createLightsDecoration(
+  options: LightsOptions = {},
+  { onlyOnTarget = false }: LightsPlacement = {},
+): LightsDecoration {
   const targetSelector = options.target?.trim() ?? "";
   const style = options.style ?? "bulbs";
   const zIndex = options.zIndex ?? DEFAULT_LIGHTS_Z_INDEX;
@@ -154,8 +161,11 @@ export function createLightsDecoration(options: LightsOptions = {}): LightsDecor
       if (mounted) {
         return;
       }
-      mounted = true;
       target = targetSelector ? document.querySelector<StyledElement>(targetSelector) : null;
+      if (onlyOnTarget && targetSelector && !target) {
+        return;
+      }
+      mounted = true;
 
       const element = document.createElement("div");
       element.className = look.twinkle

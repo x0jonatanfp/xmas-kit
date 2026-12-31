@@ -13,7 +13,7 @@ import { insertStyles } from "./styles";
 export interface XmasKitOptions {
   snow?: boolean | SnowOptions;
   caps?: boolean | CapsOptions;
-  lights?: boolean | LightsOptions;
+  lights?: boolean | LightsOptions | LightsOptions[];
   tree?: boolean | TreeOptions;
   hat?: boolean | HatOptions;
   toggle?: boolean | ToggleOptions;
@@ -71,6 +71,16 @@ export function init(options: XmasKitOptions = {}): XmasKit {
   return createKit(options);
 }
 
+function createLights(lights: XmasKitOptions["lights"]): Decoration[] {
+  if (lights === false) {
+    return [];
+  }
+  if (Array.isArray(lights)) {
+    return lights.map((each) => createLightsDecoration(each, { onlyOnTarget: true }));
+  }
+  return [createLightsDecoration(typeof lights === "object" ? lights : {})];
+}
+
 function createKit(options: XmasKitOptions): XmasKit {
   const storageKey = options.storageKey ?? DEFAULT_STORAGE_KEY;
   const state = createState(storageKey, readLocalStorage());
@@ -83,10 +93,7 @@ function createKit(options: XmasKitOptions): XmasKit {
     options.caps === false
       ? null
       : createCapsDecoration(typeof options.caps === "object" ? options.caps : {});
-  const lights =
-    options.lights === false
-      ? null
-      : createLightsDecoration(typeof options.lights === "object" ? options.lights : {});
+  const lights = createLights(options.lights);
   const treeOptions = typeof options.tree === "object" ? options.tree : {};
   const tree = options.tree === false ? null : createTreeDecoration(treeOptions, caps?.selector);
   const hat =
@@ -116,7 +123,7 @@ function createKit(options: XmasKitOptions): XmasKit {
   const slots: Slot[] = [
     { decoration: accumulation, motionSensitive: true, active: false },
     { decoration: caps, motionSensitive: false, active: false },
-    { decoration: lights, motionSensitive: false, active: false },
+    ...lights.map((decoration) => ({ decoration, motionSensitive: false, active: false })),
     { decoration: tree, motionSensitive: false, active: false },
     { decoration: hat, motionSensitive: false, active: false },
     { decoration: snow, motionSensitive: true, active: false },

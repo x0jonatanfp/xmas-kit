@@ -136,6 +136,19 @@ init({ lights: { target: ".title-lights", style: "curtain", maxDrop: 40, colors:
 
 `"tangled"` necesita como `target` el elemento que contiene el texto y no ocupa sitio debajo. Si el título se parte en varias líneas, cada una lleva su propio hilo. `"curtain"` cuelga a todo el ancho de su `target`, como la guirnalda, así que dale un elemento tan ancho como el texto.
 
+Pasa una lista para tener varias luces a la vez, cada una con sus opciones:
+
+```ts
+init({
+  lights: [
+    { target: "h1", style: "tangled" },
+    { target: ".gap", style: "curtain", maxDrop: 40 },
+  ],
+});
+```
+
+El kit las enciende y las apaga juntas. En una lista, las luces cuyo `target` no está en la página no se pintan; una sola guirnalda con un `target` que no existe va, en cambio, al borde superior de la ventana.
+
 ### `tree`
 
 | Opción | Por defecto | Qué hace |

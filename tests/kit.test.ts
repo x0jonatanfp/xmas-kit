@@ -310,6 +310,44 @@ describe("init", () => {
     vi.useRealTimers();
   });
 
+  it("handles a list of lights together and skips the ones whose target is not on the page", () => {
+    document.body.innerHTML = '<h1>Title</h1><div class="gap"></div>';
+    const layers = () => Array.from(document.querySelectorAll<HTMLElement>(".xmas-lights-layer"));
+    const kit = init({
+      season: false,
+      lights: [
+        { target: "h1", zIndex: 11 },
+        { target: ".missing" },
+        { style: "curtain", target: ".gap", zIndex: 12 },
+      ],
+    });
+
+    expect(layers().map((layer) => [layer.parentElement?.localName, layer.style.zIndex])).toEqual([
+      ["h1", "11"],
+      ["div", "12"],
+    ]);
+
+    kit.disable();
+    expect(layers()).toHaveLength(0);
+    kit.enable();
+    expect(layers()).toHaveLength(2);
+
+    kit.destroy();
+    expect(document.body.innerHTML).toBe('<h1>Title</h1><div class="gap"></div>');
+  });
+
+  it("hangs a listed garland without a target from the window and nothing for an empty list", () => {
+    const layers = () => Array.from(document.querySelectorAll<HTMLElement>(".xmas-lights-layer"));
+
+    const listed = init({ season: false, lights: [{}] });
+    expect(layers().map((layer) => layer.style.position)).toEqual(["fixed"]);
+    listed.destroy();
+
+    const empty = init({ season: false, lights: [] });
+    expect(layers()).toHaveLength(0);
+    empty.destroy();
+  });
+
   it("mounts the lights, the tree and the hat with the kit", () => {
     document.body.innerHTML = '<a href="/" data-xmas-hat>Home</a>';
     const lightsLayer = () => document.querySelector(".xmas-lights-layer");

@@ -136,6 +136,19 @@ init({ lights: { target: ".title-lights", style: "curtain", maxDrop: 40, colors:
 
 `"tangled"` needs the element that holds the text as its `target` and takes no room below it. When the title wraps, every line gets its own thread. `"curtain"` hangs across the whole width of its target, like the garland, so give it an element as wide as the text.
 
+Pass a list to have several lights at once, each with its own options:
+
+```ts
+init({
+  lights: [
+    { target: "h1", style: "tangled" },
+    { target: ".gap", style: "curtain", maxDrop: 40 },
+  ],
+});
+```
+
+The kit switches them on and off together. In a list, lights whose `target` is not on the page are left out; a single garland with a missing `target` goes to the top of the window instead.
+
 ### `tree`
 
 | Option | Default | Meaning |
