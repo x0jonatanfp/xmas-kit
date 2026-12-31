@@ -46,6 +46,7 @@ npm: `make publish` (clean tree) runs the checks, a `pnpm publish --dry-run` and
 - `prefers-reduced-motion: reduce` turns off all motion. Static decorations (caps, hat, tree, lights without twinkle) still show.
 - Every new behaviour ships with its test in the same change. Pure logic (physics, season, profiles) is tested without the DOM.
 - Files stay under 1000 lines.
+- `docs/images/` holds the screenshots of both READMEs, taken in Chromium. Retake the ones a visual change leaves out of date.
 - Nothing private in the repo: no local paths, hostnames, ports of the machine or accounts.
 
 ## Status

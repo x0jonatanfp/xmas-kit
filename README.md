@@ -6,16 +6,20 @@ Spanish version: [README.es.md](README.es.md).
 
 Status: published on npm and MIT licensed. The only runtime is the browser: no framework, no dependencies, 44 KB minified (17 KB gzipped).
 
+![A page with every decoration on: garland, falling snowflakes, snow on the panels, a tree, a hat on the logo and the switch](docs/images/overview.webp)
+
 ## What it does
 
 | Decoration | What you get |
 | --- | --- |
 | `snow` | One fixed canvas of falling snow in depth layers. It pauses when the tab is hidden and thins itself out if frames get slow. |
 | `caps` | A mound of snow resting on top of every element you mark, following its width and its top corner radius. |
-| `lights` | A garland that hangs from the top of the window or from an element, with bulbs that pulse in a wave to a carol rhythm. |
+| `lights` | A garland that hangs from the top of the window or from an element, with bulbs that pulse in a wave to a carol rhythm. Also a thread of tiny lights woven through a title, or a curtain of them. |
 | `tree` | A small tree planted on the top edge of an element, or fixed in a corner of the window. Its lights pulse from top to bottom to the same carol rhythm as the garland. |
 | `hat` | A Santa hat that sits on the corner of your logo and scales with it. |
 | `toggle` | A floating button that turns everything off and remembers the choice. |
+
+![Close-ups of the tree, the hat and the switch](docs/images/close-ups.webp)
 
 Everything is drawn with SVG and canvas that ships inside the library. Nothing is downloaded and no image is needed.
 
@@ -38,7 +42,7 @@ With a script tag:
 ```html
 <script src="https://cdn.jsdelivr.net/npm/xmas-kit@0/dist/xmas-kit.global.js"></script>
 <script>
-  XmasKit.init({ snow: true, toggle: true });
+  XmasKit.init();
 </script>
 ```
 
@@ -57,7 +61,7 @@ const kit = init({
 });
 ```
 
-Each decoration is off until you ask for it. Pass `true` for the defaults or an object for the options below.
+Every decoration is on by default, each with its own defaults. Pass an object to change its options or `false` to leave it out: `init({ tree: false, hat: false })`. Only `accumulate` is off until you ask for it.
 
 The decorations only run between 1 December and 6 January. Outside that window `init` returns an inert kit and touches nothing. Use `season: false` to keep them on all year, or your own window.
 
@@ -79,6 +83,8 @@ An invalid window throws a `RangeError`.
 | `accumulate` | `false` | `true` lets the snow on the panels and on the tree start as a thin layer and pile up, each panel at its own pace. |
 | `seconds` | `20` | Time until all the snow is at its full height: `accumulate: { seconds: 40 }`. |
 
+![The same panel and tree when the page opens, at nine seconds and at twenty](docs/images/accumulate.webp)
+
 The snow carries on where it was when the visitor changes page in the same tab. It starts again on a reload, when the decorations are switched back on, in a new tab and after twelve hours. With `prefers-reduced-motion: reduce` it is at its full height from the start.
 
 ### `snow`
@@ -93,6 +99,8 @@ The snow carries on where it was when the visitor changes page in the same tab. 
 | `color` | `"#ffffff"` | Flake colour. |
 | `opacity` | `0.9` | Maximum opacity. |
 | `zIndex` | `9998` | Stacking order of the canvas. |
+
+![The two snow styles: dots and crystals](docs/images/snow-styles.webp)
 
 ### `caps`
 
@@ -118,6 +126,8 @@ New matching elements are picked up automatically and the snow follows their wid
 | `maxDrop` | no limit | Maximum height in pixels, lights included. The garland only hangs less with it, never more: below about 19 px the wire is straight and the bulbs still need that height. In a curtain it is the reach of the longest threads, 56 by default and at least 16. |
 | `twinkle` | `true` | The bulbs pulse in four groups to the rhythm of “Jingle Bells”, without audio. The tiny lights breathe one by one instead. Set to `false` for steady lights. |
 | `zIndex` | `2` | Stacking order. |
+
+![The three light styles: bulbs, tangled and curtain](docs/images/light-styles.webp)
 
 To underline a title with a single shallow arc, put an empty block as wide as the text after it and reserve the same height below:
 

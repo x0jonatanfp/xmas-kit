@@ -6,16 +6,20 @@ Versión en inglés: [README.md](README.md).
 
 Estado: publicada en npm y con licencia MIT. El único entorno es el navegador: sin framework, sin dependencias, 44 KB minificada (17 KB comprimida).
 
+![Una página con todas las decoraciones: guirnalda, copos, nieve en los paneles, árbol, gorro en el logo y el botón](docs/images/overview.webp)
+
 ## Qué hace
 
 | Decoración | Qué obtienes |
 | --- | --- |
 | `snow` | Un único canvas fijo con nieve en capas de profundidad. Se pausa con la pestaña oculta y baja la cantidad de copos si los fotogramas se alargan. |
 | `caps` | Un montículo de nieve apoyado sobre cada elemento que marques, que sigue su ancho y el radio de sus esquinas superiores. |
-| `lights` | Una guirnalda que cuelga del borde superior de la ventana o de un elemento, con un pulso de luz que recorre las bombillas al ritmo de un villancico. |
+| `lights` | Una guirnalda que cuelga del borde superior de la ventana o de un elemento, con un pulso de luz que recorre las bombillas al ritmo de un villancico. También un hilo de puntos de luz enredado en un título, o una cortina de ellos. |
 | `tree` | Un árbol pequeño plantado sobre el borde superior de un elemento, o fijo en una esquina de la ventana. Sus luces pulsan de arriba abajo con el mismo compás que la guirnalda. |
 | `hat` | Un gorro de Papá Noel que se apoya en la esquina de tu logo y escala con él. |
 | `toggle` | Un botón flotante que apaga todo y recuerda la elección. |
+
+![El árbol, el gorro y el botón de cerca](docs/images/close-ups.webp)
 
 Todo se dibuja con SVG y canvas incluidos en la librería. No se descarga nada y no hace falta ninguna imagen.
 
@@ -38,7 +42,7 @@ Con una etiqueta de script:
 ```html
 <script src="https://cdn.jsdelivr.net/npm/xmas-kit@0/dist/xmas-kit.global.js"></script>
 <script>
-  XmasKit.init({ snow: true, toggle: true });
+  XmasKit.init();
 </script>
 ```
 
@@ -57,7 +61,7 @@ const kit = init({
 });
 ```
 
-Cada decoración está apagada hasta que la pides. Pasa `true` para los valores por defecto o un objeto con las opciones de abajo.
+Todas las decoraciones están encendidas por defecto, cada una con sus valores. Pasa un objeto para cambiar sus opciones o `false` para quitarla: `init({ tree: false, hat: false })`. Solo `accumulate` está apagada hasta que la pides.
 
 Las decoraciones solo actúan entre el 1 de diciembre y el 6 de enero. Fuera de esa ventana `init` devuelve un kit inerte y no toca nada. Con `season: false` quedan activas todo el año, o define tu propia ventana.
 
@@ -79,6 +83,8 @@ Una ventana inválida lanza un `RangeError`.
 | `accumulate` | `false` | Con `true`, la nieve de los paneles y del árbol empieza como una capa fina y se acumula, cada panel a su ritmo. |
 | `seconds` | `20` | Tiempo hasta que toda la nieve está a su altura completa: `accumulate: { seconds: 40 }`. |
 
+![El mismo panel y su árbol al abrir la página, a los nueve segundos y a los veinte](docs/images/accumulate.webp)
+
 La nieve sigue por donde iba al cambiar de página en la misma pestaña. Empieza de nuevo al recargar, al volver a encender las decoraciones, en una pestaña nueva y pasadas doce horas. Con `prefers-reduced-motion: reduce` sale a su altura completa desde el principio.
 
 ### `snow`
@@ -93,6 +99,8 @@ La nieve sigue por donde iba al cambiar de página en la misma pestaña. Empieza
 | `color` | `"#ffffff"` | Color de los copos. |
 | `opacity` | `0.9` | Opacidad máxima. |
 | `zIndex` | `9998` | Orden de apilado del canvas. |
+
+![Los dos estilos de nieve: puntos y copos con forma](docs/images/snow-styles.webp)
 
 ### `caps`
 
@@ -118,6 +126,8 @@ Los elementos nuevos que coincidan se detectan solos y la nieve sigue su ancho c
 | `maxDrop` | sin límite | Altura máxima en píxeles, luces incluidas. La guirnalda solo cuelga menos con ella, nunca más: por debajo de unos 19 px el cable queda recto y las bombillas siguen necesitando esa altura. En la cortina es hasta dónde llegan los hilos más largos, 56 por defecto y 16 como mínimo. |
 | `twinkle` | `true` | Las bombillas pulsan en cuatro grupos al ritmo de «Jingle Bells», sin audio. Los puntos de luz respiran uno a uno. Usa `false` para dejarlas encendidas y fijas. |
 | `zIndex` | `2` | Orden de apilado. |
+
+![Los tres estilos de luces: bombillas, enredada y cortina](docs/images/light-styles.webp)
 
 Para subrayar un título con un solo arco poco profundo, pon detrás un bloque vacío con el ancho del texto y reserva debajo esa misma altura:
 
