@@ -4,7 +4,7 @@ Decoración navideña sin dependencias para cualquier web: nieve que cae, nieve 
 
 Versión en inglés: [README.md](README.md).
 
-Estado: publicada en npm y con licencia MIT. El único entorno es el navegador: sin framework, sin dependencias, 39 KB minificada (15 KB comprimida).
+Estado: publicada en npm y con licencia MIT. El único entorno es el navegador: sin framework, sin dependencias, 44 KB minificada (17 KB comprimida).
 
 ## Qué hace
 
@@ -110,12 +110,13 @@ Los elementos nuevos que coincidan se detectan solos y la nieve sigue su ancho c
 | Opción | Por defecto | Qué hace |
 | --- | --- | --- |
 | `target` | ninguno | Selector del elemento del que cuelga la guirnalda. Sin él, queda fija en el borde superior de la ventana. |
-| `colors` | `#ff6b5e`, `#ffc65a`, `#6fd48a`, `#8fd0ff` | Colores de las bombillas, mezclados sin más de dos iguales seguidos. |
-| `wireColor` | `"#5b6f88"` | Color del cable. |
-| `spacing` | `26` | Píxeles entre bombillas, nunca menos de 26. |
-| `arcs` | según el ancho | Número de arcos que hace el cable entre ganchos. Nunca más que bombillas. |
-| `maxDrop` | sin límite | Altura máxima de la guirnalda en píxeles, bombillas incluidas. Solo hace que el cable cuelgue menos, nunca más. Por debajo de unos 19 px el cable queda recto y las bombillas siguen necesitando esa altura. |
-| `twinkle` | `true` | Las bombillas pulsan en cuatro grupos al ritmo de «Jingle Bells», sin audio. Usa `false` para dejarlas encendidas y fijas. |
+| `style` | `"bulbs"` | `"bulbs"` para la guirnalda de bombillas de colores. `"tangled"` para un hilo de puntos de luz que pasa por delante y por detrás de las letras de un título. `"curtain"` para una cortina de hilos finos de luz, cada uno de un largo. |
+| `colors` | `#ff6b5e`, `#ffc65a`, `#6fd48a`, `#8fd0ff` | Colores de las luces, mezclados sin más de dos iguales seguidos. Los puntos de luz son blanco cálido (`#ffc46b`) por defecto. |
+| `wireColor` | `"#5b6f88"` | Color del cable. Con los puntos de luz, por defecto casi no se ve. |
+| `spacing` | `26` | Píxeles entre bombillas, nunca menos de 26. Solo para `"bulbs"`. |
+| `arcs` | según el ancho | Número de arcos que hace el cable entre ganchos. Nunca más que bombillas. Solo para `"bulbs"`. |
+| `maxDrop` | sin límite | Altura máxima en píxeles, luces incluidas. La guirnalda solo cuelga menos con ella, nunca más: por debajo de unos 19 px el cable queda recto y las bombillas siguen necesitando esa altura. En la cortina es hasta dónde llegan los hilos más largos, 56 por defecto y 16 como mínimo. |
+| `twinkle` | `true` | Las bombillas pulsan en cuatro grupos al ritmo de «Jingle Bells», sin audio. Los puntos de luz respiran uno a uno. Usa `false` para dejarlas encendidas y fijas. |
 | `zIndex` | `2` | Orden de apilado. |
 
 Para subrayar un título con un solo arco poco profundo, pon detrás un bloque vacío con el ancho del texto y reserva debajo esa misma altura:
@@ -124,7 +125,16 @@ Para subrayar un título con un solo arco poco profundo, pon detrás un bloque v
 init({ lights: { target: ".title-lights", arcs: 1, maxDrop: 44 } });
 ```
 
-El resplandor suave de las bombillas se desvanece unos píxeles más allá de `maxDrop`.
+El resplandor suave de las luces se desvanece unos píxeles más allá de `maxDrop`.
+
+Los puntos de luz están pensados para títulos:
+
+```ts
+init({ lights: { target: "h1", style: "tangled" } });
+init({ lights: { target: ".title-lights", style: "curtain", maxDrop: 40, colors: ["#8fd0ff"] } });
+```
+
+`"tangled"` necesita como `target` el elemento que contiene el texto y no ocupa sitio debajo. Si el título se parte en varias líneas, cada una lleva su propio hilo. `"curtain"` cuelga a todo el ancho de su `target`, como la guirnalda, así que dale un elemento tan ancho como el texto.
 
 ### `tree`
 

@@ -1,25 +1,21 @@
 import {
   clipsContent,
   positionRelative,
-  type InlinePosition,
+  type InlineStyle,
   type StyledElement,
 } from "../element-layer";
 import { LAYER_ORDER } from "../layers";
-import { lightsLayout } from "../lights-layout";
-import { lightsColors } from "../lights-pattern";
-import { carolDelayMs, syncCarolPhase } from "../lights-rhythm";
+import { DEFAULT_CURTAIN_DROP } from "../light-points";
+import { createBulbStrand, createCurtainStrand, type Strand, type StrandLook } from "../light-strands";
+import { LIGHTS_LAYER_CLASS, svgNode } from "../lights-art";
 import { createSiblingLayer, type SiblingLayer } from "../sibling-layer";
-import {
-  createPaint,
-  createWire,
-  drawBulb,
-  drawWire,
-  type LightsPaint,
-  type WireNodes,
-} from "../lights-art";
+import { createTangledLights } from "./tangled-lights";
+
+export type LightsStyle = "bulbs" | "tangled" | "curtain";
 
 export interface LightsOptions {
   target?: string;
+  style?: LightsStyle;
   colors?: string[];
   wireColor?: string;
   spacing?: number;
@@ -36,40 +32,53 @@ export interface LightsDecoration {
 
 export const DEFAULT_LIGHTS_COLORS = ["#ff6b5e", "#ffc65a", "#6fd48a", "#8fd0ff"] as const;
 export const DEFAULT_LIGHTS_WIRE_COLOR = "#5b6f88";
+export const DEFAULT_POINT_COLORS = ["#ffc46b"] as const;
+export const DEFAULT_THREAD_COLOR = "rgb(255 236 205 / 0.2)";
 export const DEFAULT_LIGHTS_SPACING = 26;
 export const DEFAULT_LIGHTS_Z_INDEX = LAYER_ORDER.lights;
-export const LIGHTS_LAYER_CLASS = "xmas-lights-layer";
 export const LIGHTS_STILL_CLASS = "xmas-lights--still";
 export {
+  LIGHTS_LAYER_CLASS,
   LIGHTS_BULB_CLASS,
   LIGHTS_TWINKLE_CLASS,
   LIGHTS_HALO_CLASS,
   LIGHTS_WIRE_CLASS,
 } from "../lights-art";
 
-const SVG_NAMESPACE = "http://www.w3.org/2000/svg";
 const FULL_WIDTH = "100%";
 const BELOW_TARGET = "100%";
 
 let garlandSequence = 0;
 
+function lookOf(options: LightsOptions, style: LightsStyle): StrandLook {
+  const [colors, wireColor] =
+    style === "bulbs"
+      ? [DEFAULT_LIGHTS_COLORS, DEFAULT_LIGHTS_WIRE_COLOR]
+      : [DEFAULT_POINT_COLORS, DEFAULT_THREAD_COLOR];
+  garlandSequence += 1;
+  return {
+    id: `xmas-lights-${garlandSequence}`,
+    palette: options.colors?.length ? [...new Set(options.colors)] : colors,
+    wireColor: options.wireColor ?? wireColor,
+    twinkle: options.twinkle ?? true,
+  };
+}
+
 export function createLightsDecoration(options: LightsOptions = {}): LightsDecoration {
   const targetSelector = options.target?.trim() ?? "";
-  const palette = options.colors?.length ? [...new Set(options.colors)] : DEFAULT_LIGHTS_COLORS;
-  const wireColor = options.wireColor ?? DEFAULT_LIGHTS_WIRE_COLOR;
-  const spacing = options.spacing ?? DEFAULT_LIGHTS_SPACING;
-  const { arcs, maxDrop } = options;
-  const twinkle = options.twinkle ?? true;
+  const style = options.style ?? "bulbs";
   const zIndex = options.zIndex ?? DEFAULT_LIGHTS_Z_INDEX;
+  const look = lookOf(options, style);
+  if (style === "tangled") {
+    return createTangledLights(targetSelector, look, zIndex);
+  }
 
   let layer: HTMLDivElement | null = null;
   let root: SVGSVGElement | null = null;
-  let wire: WireNodes | null = null;
-  let paint: LightsPaint | null = null;
-  let group: SVGGElement | null = null;
+  let strand: Strand | null = null;
   let target: StyledElement | null = null;
   let sibling: SiblingLayer | null = null;
-  let placement: InlinePosition | null = null;
+  let placement: InlineStyle | null = null;
   let container: Element | null = null;
   let resizeObserver: ResizeObserver | null = null;
   let frameId: number | null = null;
@@ -98,22 +107,12 @@ export function createLightsDecoration(options: LightsOptions = {}): LightsDecor
   };
 
   const hang = (width: number) => {
-    if (!layer || !root || !wire || !group || !paint) {
+    if (!layer || !root || !strand) {
       return;
     }
-    const layout = lightsLayout(width, spacing, { arcs, maxDrop });
-    layer.style.height = `${layout.height}px`;
-    root.setAttribute("viewBox", `0 0 ${Math.max(width, 1)} ${Math.max(layout.height, 1)}`);
-    drawWire(wire, layout.wire, layout.hooks);
-    const strand = paint;
-    const colors = lightsColors(layout.bulbs.length, palette.length);
-    group.replaceChildren(
-      ...layout.bulbs.map((bulb, index) => {
-        const color = colors[index]!;
-        const delay = twinkle ? carolDelayMs(index, layout.bulbs.length) : null;
-        return drawBulb(bulb, color, layout.scale, palette[color]!, strand, delay);
-      }),
-    );
+    const height = strand.draw(width);
+    layer.style.height = `${height}px`;
+    root.setAttribute("viewBox", `0 0 ${Math.max(width, 1)} ${Math.max(height, 1)}`);
   };
 
   const draw = () => {
@@ -141,20 +140,13 @@ export function createLightsDecoration(options: LightsOptions = {}): LightsDecor
   };
 
   const buildRoot = () => {
-    const svg = document.createElementNS(SVG_NAMESPACE, "svg");
-    svg.setAttribute("aria-hidden", "true");
-    svg.setAttribute("focusable", "false");
-    garlandSequence += 1;
-    const strands = createWire(wireColor);
-    const colors = createPaint(`xmas-lights-${garlandSequence}`, palette);
-    const bulbs = document.createElementNS(SVG_NAMESPACE, "g");
-    bulbs.addEventListener("animationstart", syncCarolPhase);
-    svg.append(colors.defs, strands.shadow, strands.wire, strands.twist, strands.hooks, bulbs);
-    root = svg;
-    wire = strands;
-    paint = colors;
-    group = bulbs;
-    return svg;
+    strand =
+      style === "curtain"
+        ? createCurtainStrand(look, options.maxDrop ?? DEFAULT_CURTAIN_DROP)
+        : createBulbStrand(look, options.spacing ?? DEFAULT_LIGHTS_SPACING, options);
+    root = svgNode("svg", { "aria-hidden": "true", focusable: "false" });
+    root.append(...strand.nodes);
+    return root;
   };
 
   return {
@@ -166,7 +158,7 @@ export function createLightsDecoration(options: LightsOptions = {}): LightsDecor
       target = targetSelector ? document.querySelector<StyledElement>(targetSelector) : null;
 
       const element = document.createElement("div");
-      element.className = twinkle
+      element.className = look.twinkle
         ? LIGHTS_LAYER_CLASS
         : `${LIGHTS_LAYER_CLASS} ${LIGHTS_STILL_CLASS}`;
       element.setAttribute("aria-hidden", "true");
@@ -224,9 +216,7 @@ export function createLightsDecoration(options: LightsOptions = {}): LightsDecor
       placement = null;
       layer = null;
       root = null;
-      wire = null;
-      paint = null;
-      group = null;
+      strand = null;
       drawnWidth = null;
       target = null;
     },

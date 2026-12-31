@@ -26,6 +26,8 @@ npm: `make publish` (clean tree) runs the checks, a `pnpm publish --dry-run` and
 - `src/state.ts`: persisted on/off state (`localStorage`, tolerant of it being unavailable) and the `data-xmas` attribute on `<html>`.
 - `src/season.ts`: date window (`MM-DD` to `MM-DD`, may cross the new year).
 - `src/lights-rhythm.ts`: carol beats and wave delays for the CSS-only garland pulses.
+- `src/light-strands.ts`: what hangs from the lights layer, bulbs or curtain; `src/modules/tangled-lights.ts` is the style that weaves through a text, measured line by line in `src/text-lines.ts`.
+- `src/light-points.ts`, `src/light-points-art.ts`: geometry and drawing of the tiny lights.
 - `src/snow-crystals.ts`: snowflake shapes as strokes and the stamps copied to the snow canvas.
 - `src/modules/accumulation.ts`: sets `--xmas-snow-share` on `<html>` while the snow piles up; the stylesheet scales the caps and the snow of the tree with it, each cap at its own `--xmas-snow-pace`.
 - `src/motion.ts`: `prefers-reduced-motion`.

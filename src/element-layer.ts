@@ -1,6 +1,6 @@
 export type StyledElement = Element & { style: CSSStyleDeclaration };
 
-export interface InlinePosition {
+export interface InlineStyle {
   restore(): void;
 }
 
@@ -16,15 +16,23 @@ export function clipsContent(style: CSSStyleDeclaration): boolean {
 export function positionRelative(
   element: StyledElement,
   computed = getComputedStyle(element).position,
-): InlinePosition {
-  const inline = computed === "" || computed === STATIC ? element.style.position : null;
-  if (inline === null) {
+): InlineStyle {
+  if (computed !== "" && computed !== STATIC) {
     return { restore() {} };
   }
-  element.style.position = RELATIVE;
+  return override(element, "position", RELATIVE);
+}
+
+export function isolate(element: StyledElement): InlineStyle {
+  return override(element, "isolation", "isolate");
+}
+
+function override(element: StyledElement, property: "position" | "isolation", value: string): InlineStyle {
+  const inline = element.style[property];
+  element.style[property] = value;
   return {
     restore() {
-      element.style.position = inline;
+      element.style[property] = inline;
       if (element.getAttribute("style") === "") {
         element.removeAttribute("style");
       }

@@ -27,6 +27,7 @@ import {
   hookPath,
 } from "./svg/bulb";
 
+export const LIGHTS_LAYER_CLASS = "xmas-lights-layer";
 export const LIGHTS_BULB_CLASS = "xmas-lights-bulb";
 export const LIGHTS_HALO_CLASS = "xmas-lights-halo";
 export const LIGHTS_TWINKLE_CLASS = "xmas-lights-bulb--twinkle";

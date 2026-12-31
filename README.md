@@ -4,7 +4,7 @@ Zero-dependency Christmas decorations for any website: falling snow, snow restin
 
 Spanish version: [README.es.md](README.es.md).
 
-Status: published on npm and MIT licensed. The only runtime is the browser: no framework, no dependencies, 39 KB minified (15 KB gzipped).
+Status: published on npm and MIT licensed. The only runtime is the browser: no framework, no dependencies, 44 KB minified (17 KB gzipped).
 
 ## What it does
 
@@ -110,12 +110,13 @@ New matching elements are picked up automatically and the snow follows their wid
 | Option | Default | Meaning |
 | --- | --- | --- |
 | `target` | none | Selector of the element the garland hangs from. Without it the garland is fixed to the top of the window. |
-| `colors` | `#ff6b5e`, `#ffc65a`, `#6fd48a`, `#8fd0ff` | Bulb colours, shuffled with no more than two alike in a row. |
-| `wireColor` | `"#5b6f88"` | Colour of the wire. |
-| `spacing` | `26` | Pixels between bulbs, never below 26. |
-| `arcs` | from the width | Number of arcs the wire makes between hooks. Never more than there are bulbs. |
-| `maxDrop` | no limit | Maximum height of the garland in pixels, bulbs included. It only makes the wire hang less, never more. Below about 19 px the wire is straight and the bulbs still need that height. |
-| `twinkle` | `true` | The bulbs pulse in four groups to the rhythm of “Jingle Bells”, without audio. Set to `false` for steady lights. |
+| `style` | `"bulbs"` | `"bulbs"` for the garland of coloured bulbs. `"tangled"` for a thread of tiny lights that weaves in front of and behind the letters of a title. `"curtain"` for fine threads of lights of different lengths. |
+| `colors` | `#ff6b5e`, `#ffc65a`, `#6fd48a`, `#8fd0ff` | Colours of the lights, shuffled with no more than two alike in a row. The tiny lights are warm white (`#ffc46b`) by default. |
+| `wireColor` | `"#5b6f88"` | Colour of the wire. Almost invisible by default with the tiny lights. |
+| `spacing` | `26` | Pixels between bulbs, never below 26. Only for `"bulbs"`. |
+| `arcs` | from the width | Number of arcs the wire makes between hooks. Never more than there are bulbs. Only for `"bulbs"`. |
+| `maxDrop` | no limit | Maximum height in pixels, lights included. The garland only hangs less with it, never more: below about 19 px the wire is straight and the bulbs still need that height. In a curtain it is the reach of the longest threads, 56 by default and at least 16. |
+| `twinkle` | `true` | The bulbs pulse in four groups to the rhythm of “Jingle Bells”, without audio. The tiny lights breathe one by one instead. Set to `false` for steady lights. |
 | `zIndex` | `2` | Stacking order. |
 
 To underline a title with a single shallow arc, put an empty block as wide as the text after it and reserve the same height below:
@@ -124,7 +125,16 @@ To underline a title with a single shallow arc, put an empty block as wide as th
 init({ lights: { target: ".title-lights", arcs: 1, maxDrop: 44 } });
 ```
 
-The soft glow of the bulbs fades out a few pixels past `maxDrop`.
+The soft glow of the lights fades out a few pixels past `maxDrop`.
+
+The tiny lights are meant for titles:
+
+```ts
+init({ lights: { target: "h1", style: "tangled" } });
+init({ lights: { target: ".title-lights", style: "curtain", maxDrop: 40, colors: ["#8fd0ff"] } });
+```
+
+`"tangled"` needs the element that holds the text as its `target` and takes no room below it. When the title wraps, every line gets its own thread. `"curtain"` hangs across the whole width of its target, like the garland, so give it an element as wide as the text.
 
 ### `tree`
 

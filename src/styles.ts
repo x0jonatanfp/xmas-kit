@@ -61,9 +61,11 @@ const STYLES = `
   filter:drop-shadow(0 2px 4px rgb(2 6 23 / 35%));
 }
 @media (prefers-reduced-motion:no-preference){
+  .xmas-light-point--breathing{animation:xmas-light-breathe var(--xmas-breath) ease-in-out var(--xmas-breath-phase) infinite alternate}
   .xmas-lights-bulb--twinkle .xmas-lights-glass,.xmas-tree-light-core{animation:xmas-lights-twinkle ${CAROL_DURATION_MS}ms ease-in-out calc(var(--xmas-twinkle-delay) - ${CAROL_DURATION_MS}ms - var(--xmas-carol-phase, 0ms)) infinite backwards}
   .xmas-lights-bulb--twinkle .xmas-lights-halo,.xmas-tree-light-halo{animation:xmas-lights-glow ${CAROL_DURATION_MS}ms ease-in-out calc(var(--xmas-twinkle-delay) - ${CAROL_DURATION_MS}ms - var(--xmas-carol-phase, 0ms)) infinite backwards}
 }
+@keyframes xmas-light-breathe{from{opacity:0.3}to{opacity:1}}
 @keyframes xmas-lights-twinkle{${carolKeyframes(0.45)}}
 @keyframes xmas-lights-glow{${carolKeyframes(0.1)}}
 .xmas-toggle{

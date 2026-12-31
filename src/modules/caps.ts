@@ -12,7 +12,7 @@ import {
 import {
   clipsContent,
   positionRelative,
-  type InlinePosition,
+  type InlineStyle,
   type StyledElement,
 } from "../element-layer";
 import { LAYER_ORDER } from "../layers";
@@ -57,7 +57,7 @@ interface Cap {
   mound: SVGPathElement;
   cornice: SVGPathElement;
   drips: SVGPathElement;
-  placement: InlinePosition | null;
+  placement: InlineStyle | null;
 }
 
 interface Panel {
@@ -230,7 +230,7 @@ export function createCapsDecoration(options: CapsOptions = {}): CapsDecoration 
     layer.append(svg);
 
     const sibling = clips ? createSiblingLayer(element, layer) : null;
-    let placement: InlinePosition | null = null;
+    let placement: InlineStyle | null = null;
     if (!sibling) {
       placement = positionRelative(element, position);
       element.append(layer);

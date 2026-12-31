@@ -1,4 +1,4 @@
-import { positionRelative, type InlinePosition, type StyledElement } from "./element-layer";
+import { positionRelative, type InlineStyle, type StyledElement } from "./element-layer";
 import { observePage } from "./page-observer";
 import { createSiblingLayer, type SiblingLayer } from "./sibling-layer";
 
@@ -22,7 +22,7 @@ export interface AnchoredLayers {
 }
 
 interface Entry extends AnchoredLayer {
-  placement: InlinePosition | null;
+  placement: InlineStyle | null;
   container: Element | null;
 }
 
@@ -77,7 +77,7 @@ export function createAnchoredLayers(options: AnchoredLayersOptions): AnchoredLa
     const sibling = options.besideTarget(element)
       ? createSiblingLayer(element, layer, { after: true })
       : null;
-    let placement: InlinePosition | null = null;
+    let placement: InlineStyle | null = null;
     if (!sibling) {
       placement = positionRelative(element);
       layer.style.position = "absolute";
