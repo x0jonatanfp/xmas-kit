@@ -151,6 +151,13 @@ describe("capPath", () => {
     expect(capPath(points, 30)).not.toBe(capPath(points, 10));
   });
 
+  it("overlaps the cornice below it so no seam shows when the snow is scaled", () => {
+    const ys = [...capPath(capProfile(240, 12, 2), 12).matchAll(/L [\d.]+ ([\d.]+)/g)].map((match) => Number(match[1]));
+
+    expect(ys.length).toBeGreaterThan(0);
+    expect(ys.every((y) => y > 12 && y < 12 + 2.5)).toBe(true);
+  });
+
   it("returns nothing without points", () => {
     expect(capPath([], 12)).toBe("");
   });

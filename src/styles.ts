@@ -1,11 +1,16 @@
 import { LAYER_ORDER } from "./layers";
 import { CAROL_DURATION_MS, carolKeyframes } from "./lights-rhythm";
+import { SNOW_LEVEL_PROPERTY } from "./modules/accumulation";
+import { TREE_RIM_WIDTH } from "./svg/tree";
 
 export const STYLE_MARKER = "data-xmas-kit";
 
 export interface StyleOptions {
   treeMinViewportWidth?: number;
 }
+
+const SNOW_LEVEL = `var(${SNOW_LEVEL_PROPERTY},1)`;
+const SETTLE = "transition:transform 2s linear";
 
 const STYLES = `
 .xmas-snow{position:fixed;inset:0;display:block;width:100%;height:100%;pointer-events:none;z-index:${LAYER_ORDER.snow}}
@@ -14,7 +19,9 @@ const STYLES = `
   left:0;
   right:0;
   pointer-events:none;
-  animation:xmas-cap-grow 600ms cubic-bezier(0.22,0.9,0.3,1) both;
+  transform:scaleY(${SNOW_LEVEL});
+  ${SETTLE};
+  animation:xmas-cap-grow 600ms cubic-bezier(0.22,0.9,0.3,1) backwards;
 }
 .xmas-cap-layer svg{
   display:block;
@@ -23,7 +30,7 @@ const STYLES = `
   overflow:visible;
   filter:drop-shadow(0 1px 2px rgb(15 23 42 / 25%));
 }
-@keyframes xmas-cap-grow{from{opacity:0;transform:scaleY(0)}to{opacity:1;transform:scaleY(1)}}
+@keyframes xmas-cap-grow{from{opacity:0;transform:scaleY(0)}}
 .xmas-lights-layer{pointer-events:none;line-height:0}
 .xmas-lights-layer svg{display:block;width:100%;height:100%;overflow:visible}
 .xmas-tree{pointer-events:none;line-height:0}
@@ -37,6 +44,11 @@ const STYLES = `
   overflow:visible;
   filter:drop-shadow(0 1px 1px rgb(2 6 23 / 40%));
 }
+.xmas-tree-rim{stroke-width:calc(${TREE_RIM_WIDTH}px * ${SNOW_LEVEL})}
+.xmas-tree-tip,.xmas-tree-drip,.xmas-tree-ground{transform-box:fill-box;transform-origin:50% 0;${SETTLE}}
+.xmas-tree-tip{transform:scale(${SNOW_LEVEL})}
+.xmas-tree-drip{transform:scaleY(${SNOW_LEVEL})}
+.xmas-tree-ground{transform-origin:50% 100%;transform:scaleY(${SNOW_LEVEL})}
 .xmas-hat-layer{position:absolute;pointer-events:none;line-height:0}
 .xmas-hat--small .xmas-hat-fold{display:none}
 .xmas-hat-layer svg{
@@ -77,7 +89,7 @@ const STYLES = `
 .xmas-toggle[aria-pressed="false"]{opacity:0.6}
 .xmas-toggle:focus-visible{outline:2px solid #f8fafc;outline-offset:3px}
 .xmas-toggle svg{display:block}
-@media (prefers-reduced-motion:reduce){.xmas-toggle{transition:none}.xmas-cap-layer{animation:none}}
+@media (prefers-reduced-motion:reduce){.xmas-toggle{transition:none}.xmas-cap-layer{animation:none}.xmas-cap-layer,.xmas-tree-tip,.xmas-tree-drip,.xmas-tree-ground{transition:none}}
 @media (forced-colors:active){.xmas-toggle{background:Canvas;color:CanvasText;border-color:CanvasText}}
 `;
 

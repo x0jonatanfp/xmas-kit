@@ -4,7 +4,7 @@ Zero-dependency Christmas decorations for any website: falling snow, snow restin
 
 Spanish version: [README.es.md](README.es.md).
 
-Status: published on npm and MIT licensed. The only runtime is the browser: no framework, no dependencies, 37 KB minified (15 KB gzipped).
+Status: published on npm and MIT licensed. The only runtime is the browser: no framework, no dependencies, 39 KB minified (15 KB gzipped).
 
 ## What it does
 
@@ -71,6 +71,15 @@ The decorations only run between 1 December and 6 January. Outside that window `
 | `storageKey` | `"xmas-kit:enabled"` | `localStorage` key where the on/off choice is kept. |
 
 An invalid window throws a `RangeError`.
+
+### `accumulate`
+
+| Option | Default | Meaning |
+| --- | --- | --- |
+| `accumulate` | `false` | `true` lets the snow on the panels and on the tree start as a thin layer and pile up during the visit. |
+| `minutes` | `5` | Time it takes to reach its full height: `accumulate: { minutes: 10 }`. |
+
+The snow carries on where it was when the visitor changes page in the same tab, and starts again in a new tab or after twelve hours. With `prefers-reduced-motion: reduce` it is at its full height from the start.
 
 ### `snow`
 

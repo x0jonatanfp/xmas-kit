@@ -1,4 +1,5 @@
 import { prefersReducedMotion, watchReducedMotion } from "./motion";
+import { createAccumulation, type AccumulateOptions } from "./modules/accumulation";
 import { createCapsDecoration, type CapsOptions } from "./modules/caps";
 import { createHatDecoration, type HatOptions } from "./modules/hat";
 import { createLightsDecoration, type LightsOptions } from "./modules/lights";
@@ -6,7 +7,7 @@ import { createSnowDecoration, type SnowOptions } from "./modules/snow";
 import { createToggleDecoration, type ToggleOptions } from "./modules/toggle";
 import { DEFAULT_TREE_MIN_VIEWPORT_WIDTH, createTreeDecoration, type TreeOptions } from "./modules/tree";
 import { DEFAULT_SEASON, isInSeason, type SeasonWindow } from "./season";
-import { DEFAULT_STORAGE_KEY, createState, readLocalStorage } from "./state";
+import { DEFAULT_STORAGE_KEY, createState, readLocalStorage, readSessionStorage } from "./state";
 import { insertStyles } from "./styles";
 
 export interface XmasKitOptions {
@@ -16,6 +17,7 @@ export interface XmasKitOptions {
   tree?: boolean | TreeOptions;
   hat?: boolean | HatOptions;
   toggle?: boolean | ToggleOptions;
+  accumulate?: boolean | AccumulateOptions;
   season?: false | SeasonWindow;
   storageKey?: string;
 }
@@ -70,7 +72,8 @@ export function init(options: XmasKitOptions = {}): XmasKit {
 }
 
 function createKit(options: XmasKitOptions): XmasKit {
-  const state = createState(options.storageKey ?? DEFAULT_STORAGE_KEY, readLocalStorage());
+  const storageKey = options.storageKey ?? DEFAULT_STORAGE_KEY;
+  const state = createState(storageKey, readLocalStorage());
   const listeners = new Set<ChangeListener>();
   const snow =
     options.snow === false
@@ -97,6 +100,13 @@ function createKit(options: XmasKitOptions): XmasKit {
           typeof options.toggle === "object" ? options.toggle : {},
           () => kit.toggle(),
         );
+  const accumulation = options.accumulate
+    ? createAccumulation(
+        typeof options.accumulate === "object" ? options.accumulate : {},
+        `${storageKey}:snow-since`,
+        readSessionStorage(),
+      )
+    : null;
   const style = insertStyles({
     treeMinViewportWidth: tree
       ? (treeOptions.minViewportWidth ?? DEFAULT_TREE_MIN_VIEWPORT_WIDTH)
@@ -104,6 +114,7 @@ function createKit(options: XmasKitOptions): XmasKit {
   });
 
   const slots: Slot[] = [
+    { decoration: accumulation, motionSensitive: true, active: false },
     { decoration: caps, motionSensitive: false, active: false },
     { decoration: lights, motionSensitive: false, active: false },
     { decoration: tree, motionSensitive: false, active: false },

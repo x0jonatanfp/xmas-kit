@@ -1,5 +1,6 @@
 export { init } from "./kit";
 export type { ChangeListener, XmasKit, XmasKitOptions } from "./kit";
+export type { AccumulateOptions } from "./modules/accumulation";
 export type { CapsOptions } from "./modules/caps";
 export type { HatColors, HatCorner, HatOptions } from "./modules/hat";
 export type { LightsOptions } from "./modules/lights";

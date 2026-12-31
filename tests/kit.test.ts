@@ -29,6 +29,7 @@ describe("init", () => {
 
   beforeEach(() => {
     localStorage.clear();
+    sessionStorage.clear();
     document.body.innerHTML = "";
     document.documentElement.removeAttribute("data-xmas");
     context = createFakeContext();
@@ -273,6 +274,25 @@ describe("init", () => {
     const bare = init({ ...planted, caps: false });
     expect(treeOrder()).toBe(String(LAYER_ORDER.tree));
     bare.destroy();
+  });
+
+  it("lets the snow pile up only when asked and while motion is welcome", () => {
+    const level = () => document.documentElement.style.getPropertyValue("--xmas-snow-level");
+    const still = init({ season: false });
+    expect(level()).toBe("");
+    still.destroy();
+
+    const growing = init({ season: false, accumulate: true });
+    expect(Number(level())).toBeLessThan(1);
+
+    motion.setReduced(true);
+    expect(level()).toBe("");
+
+    motion.setReduced(false);
+    expect(Number(level())).toBeLessThan(1);
+
+    growing.destroy();
+    expect(document.documentElement.getAttribute("style")).toBeNull();
   });
 
   it("mounts the lights, the tree and the hat with the kit", () => {

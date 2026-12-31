@@ -27,6 +27,8 @@ const PATH_PRECISION = 100;
 const WIDE_PROFILE_SPAN = 420;
 const SPAN_PER_LOBE = 180;
 const MAX_LOBES = 6;
+const TUCK_INSET = 2;
+const TUCK_DEPTH = 1;
 const DRIP_GAP = 2;
 const DRIP_MIN_HEIGHT_RATIO = 0.65;
 
@@ -110,6 +112,13 @@ export function capPath(points: readonly CapPoint[], baseline: number): string {
   commands.push(
     `Q ${round(control.x)} ${round(baseline - control.height)} ${round(last.x)} ${round(baseline - last.height)}`,
   );
+  if (points.length > 1) {
+    const inset = Math.min(TUCK_INSET, (last.x - first.x) / 2);
+    commands.push(
+      `L ${round(last.x - inset)} ${round(baseline + TUCK_DEPTH)}`,
+      `L ${round(first.x + inset)} ${round(baseline + TUCK_DEPTH)}`,
+    );
+  }
   commands.push("Z");
   return commands.join(" ");
 }

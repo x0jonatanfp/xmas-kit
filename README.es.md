@@ -4,7 +4,7 @@ Decoración navideña sin dependencias para cualquier web: nieve que cae, nieve 
 
 Versión en inglés: [README.md](README.md).
 
-Estado: publicada en npm y con licencia MIT. El único entorno es el navegador: sin framework, sin dependencias, 37 KB minificada (15 KB comprimida).
+Estado: publicada en npm y con licencia MIT. El único entorno es el navegador: sin framework, sin dependencias, 39 KB minificada (15 KB comprimida).
 
 ## Qué hace
 
@@ -71,6 +71,15 @@ Las decoraciones solo actúan entre el 1 de diciembre y el 6 de enero. Fuera de 
 | `storageKey` | `"xmas-kit:enabled"` | Clave de `localStorage` donde se guarda si está encendido o apagado. |
 
 Una ventana inválida lanza un `RangeError`.
+
+### `accumulate`
+
+| Opción | Por defecto | Qué hace |
+| --- | --- | --- |
+| `accumulate` | `false` | Con `true`, la nieve de los paneles y del árbol empieza como una capa fina y se acumula durante la visita. |
+| `minutes` | `5` | Tiempo que tarda en llegar a su altura completa: `accumulate: { minutes: 10 }`. |
+
+La nieve sigue por donde iba al cambiar de página en la misma pestaña, y empieza de nuevo en una pestaña nueva o pasadas doce horas. Con `prefers-reduced-motion: reduce` sale a su altura completa desde el principio.
 
 ### `snow`
 

@@ -27,6 +27,7 @@ npm: `make publish` (clean tree) runs the checks, a `pnpm publish --dry-run` and
 - `src/season.ts`: date window (`MM-DD` to `MM-DD`, may cross the new year).
 - `src/lights-rhythm.ts`: carol beats and wave delays for the CSS-only garland pulses.
 - `src/snow-crystals.ts`: snowflake shapes as strokes and the stamps copied to the snow canvas.
+- `src/modules/accumulation.ts`: sets `--xmas-snow-level` on `<html>` while the snow piles up; the stylesheet scales the caps and the snow of the tree with it.
 - `src/motion.ts`: `prefers-reduced-motion`.
 - `src/page-observer.ts`: tells the modules when the page changes, ignoring the kit's own layers.
 - `src/styles.ts`: the single injected `<style data-xmas-kit>`.

@@ -13,12 +13,20 @@ const ON = "on";
 const OFF = "off";
 const ATTRIBUTE = "data-xmas";
 
-export function readLocalStorage(): StorageLike | null {
+function readStorage(name: "localStorage" | "sessionStorage"): StorageLike | null {
   try {
-    return globalThis.localStorage ?? null;
+    return globalThis[name] ?? null;
   } catch {
     return null;
   }
+}
+
+export function readLocalStorage(): StorageLike | null {
+  return readStorage("localStorage");
+}
+
+export function readSessionStorage(): StorageLike | null {
+  return readStorage("sessionStorage");
 }
 
 export function createState(storageKey: string, storage: StorageLike | null): KitState {

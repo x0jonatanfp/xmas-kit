@@ -31,7 +31,7 @@ export const TREE_RIM_WIDTH = 2.4;
 export const TREE_SHADE_COLOR = "#0f2a1f";
 export const TREE_SHADE_OPACITY = 0.18;
 
-export const TREE_TRUNK_PATH = "M28.5 69 H35.5 V79 H28.5 Z";
+export const TREE_TRUNK_PATH = "M28.5 69 H35.5 V84 H28.5 Z";
 export const TREE_TOP_SNOW_PATH = "M32 8 L35.4 14 Q33.6 13.2 32 14.6 Q30.2 13 28.6 14 Z";
 export const TREE_DRIP_PATHS = [
   "M27.4 31 Q28.1 33.2 28.8 31 Z",
